@@ -16,6 +16,10 @@ export const DEFAULT_SETTINGS = {
   place: { name: 'Mörlen (Westerwald)', lat: 50.70, lon: 7.87 },
   devices: { herd: true, ofen: true, mikro: true, grill: true, plancha: true, wok: true, pizza: true, dreh: true, waffel: true, dutch: true, optigrill: true, airfryer: true, brot: true, tm: true },
   grillFrom: 17, hotFrom: 26, coldBelow: 8,
+  defaultStore: 'Aldi Süd', // Standardmarkt für den Einkaufszettel
+  itemStore: {}, // gemerkte Zuordnung Zutat -> Markt
+  shopBy: 'store', // Einkaufszettel nach Markt oder Abteilung
+  customStyles: [], // eigene Richtungen [{id, name, words}]
 };
 
 export const state = {

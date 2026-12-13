@@ -8,7 +8,8 @@ Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – 
 
 | Bereich | Was drin ist |
 |---|---|
-| **Wochenplan** | Mittagessen Mo–So, pro Tag antippen, wer mitisst. Unter der Woche schnelle Gerichte (≤ 30 Min), am Wochenende mehr Zeit |
+| **Wochenplan** | Mittagessen Mo–So, pro Tag antippen, wer mitisst. Unter der Woche schnelle Gerichte (≤ 30 Min), am Wochenende mehr Zeit. Die gleiche Gemüse-Hauptzutat (z. B. Brokkoli) kommt möglichst nicht mehrmals pro Woche |
+| **Richtung pro Tag** | 🧭 Für einen Tag eine Richtung vorgeben: Italienisch, Asiatisch, Hausmannskost, Mexikanisch, Orientalisch, Suppe, Salat, Auflauf, Pfanne, Nudeln, Kartoffeln, Reis, Grillen, Vegetarisch, Fisch, schnell, Resteessen … oder „mit Zutat X“ und eigene Richtungen. Gilt nur für diese Woche |
 | **Personen** | Christian (alles), Kathi (nur mageres Fleisch, selten Wurst), Ida (vegetarisch, Eier ok, Hafermilch statt Milch), Moritz (nur Rind/Huhn/Pute, keine Ananas) – alles änderbar |
 | **Ersatz-Portion** | Wer das Fleisch nicht isst, bekommt automatisch eine vegetarische Ersatz-Portion (z. B. Halloumi statt Hähnchen) – kein zweites Gericht nötig |
 | **Wetter** | 16-Tage-Vorhersage (Open-Meteo): Grillgerichte bei Grillwetter, Leichtes bei Hitze, Deftiges bei Kälte |
@@ -17,7 +18,7 @@ Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – 
 | **Angebote & Reste** | Angebote aus den Prospekten (Aldi Süd, Lidl, Penny) und Reste antippen → passende Rezepte werden bevorzugt |
 | **Geräte** | Grill, Plancha, Grill-Wok, Pizzaplatte, Drehspieß, Dutch Oven, Optigrill, Airfryer, Waffeleisen, Brotbackmaschine, Thermomix – einmal pro Woche gibt es etwas Besonderes |
 | **Rezept** | Zutaten passend zur Personenzahl, Schritt-für-Schritt-Anleitung, Kochmodus (Bildschirm bleibt an), teilen |
-| **Einkaufsliste** | Zusammengefasst und nach Abteilung sortiert, abhaken, eigene Einträge, per WhatsApp/Nachricht teilen |
+| **Einkaufsliste** | Nach Markt (Aldi Süd, Lidl, Penny) und darin nach Abteilung sortiert, oder nur nach Abteilung. Angebote landen beim Markt, bei dem sie eingetragen wurden, der Rest beim Standardmarkt. Mit ⇄ umsortieren, die App merkt sich das (z. B. „Hackfleisch immer Lidl“). Zusammengefasst, abhaken, eigene Einträge, per WhatsApp/Nachricht teilen |
 | **Favoriten** | ❤️ Favoriten, ⭐ Bewertung pro Person, 👎 „nicht so gut geschmeckt“ (wird nicht mehr vorgeschlagen), zuletzt gekocht |
 | **Eigene Rezepte** | Eigene Lieblingsrezepte im einfachen Textformat ergänzen |
 | **Daten** | Backup exportieren/wiederherstellen (z. B. für ein zweites Gerät) |

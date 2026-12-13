@@ -2,9 +2,35 @@
 import { state, isWeekend, getPlan, weekDays } from './store.js';
 import { COST, SPECIAL, category, isPantry, PROTEINS } from './recipes.js';
 import { addDays, todayKey } from './ui.js';
+import { matchStyle } from './styles.js';
 
 const lc = (s) => String(s || '').toLowerCase();
 const words = (list) => (list || []).map((x) => lc(x).trim()).filter(Boolean);
+
+// ---------- Hauptzutaten (für weniger Wiederholungen in einer Woche) ----------
+const COMMON = /zwiebel|knoblauch|zitrone|limette|petersilie|schnittlauch|basilikum|kräuter|ingwer|chili|koriander|dill|thymian|rosmarin|minze|salbei|kartoffel|schalotte|suppengrün|lorbeer|oregano/;
+const ADJ = /^(rote|roter|rotes|grüne|grüner|grünes|gelbe|gelber|frische|frischer|frisches|kleine|kleiner|große|großer|junge|junger|tk|tk-|getrocknete|gehackte|braune|weiße|weißer|bunte|reife|kirsch-)$/;
+const keyCache = new WeakMap();
+/** Gemüse/Obst-Hauptzutaten eines Rezepts als kurze Schlüssel, z. B. "brokko" */
+export function keyIngs(r) {
+  let k = keyCache.get(r);
+  if (k) return k;
+  k = new Map();
+  for (const i of r.ing) {
+    const n = lc(i.name);
+    if (category(i.name) !== 'obst' || isPantry(i.name) || COMMON.test(n)) continue;
+    const w = n.replace(/\(.*?\)/g, '').split(/[\s,\/-]+/).filter((x) => x && !ADJ.test(x) && /^[a-zäöüß]{4,}/.test(x))[0];
+    if (w) k.set(w.slice(0, 6), i.name.replace(/\s*\(.*\)$/, ''));
+  }
+  keyCache.set(r, k);
+  return k;
+}
+
+/** Welche Reste (aus dem Wochenplan) stecken im Rezept? */
+export function leftoverHits(r, leftovers) {
+  const all = ingText(r, false);
+  return words(leftovers).filter((o) => all.includes(o));
+}
 
 export function seasonOf(date) {
   const m = new Date(date + 'T12:00:00').getMonth() + 1;
@@ -96,6 +122,10 @@ export function score(r, ctx) {
   const persons = personsOf(ctx.persons);
   const f = fit(r, persons);
   if (!f) return null;
+  if (ctx.style) {
+    if (ctx.style === 'reste') { if (!leftoverHits(r, ctx.leftovers).length) return null; }
+    else if (!matchStyle(r, ctx.style, state.settings.customStyles || [])) return null;
+  }
   const weekend = isWeekend(ctx.date);
   const maxT = weekend ? state.settings.maxWeekend : state.settings.maxWeekday;
   if (!ctx.ignoreTime && r.time > maxT) return null;
@@ -146,6 +176,14 @@ export function score(r, ctx) {
     const n = ctx.tagCount?.[t] || 0;
     if (r.tags.includes(t) && n >= (t === 'grill' ? 3 : 1)) s -= (t === 'suppe' ? 6 : 3) * n;
   }
+  // gleiche Gemüse-Hauptzutat schon an anderen Tagen dieser Woche? (z. B. dreimal Brokkoli)
+  if (ctx.ingCount) {
+    const rep = [...keyIngs(r)].filter(([k]) => ctx.ingCount[k]);
+    if (rep.length) {
+      s -= Math.min(10, rep.reduce((a, [k]) => a + 3.5 * ctx.ingCount[k], 0));
+      why.push([`schon diese Woche: ${rep.map(([, n]) => n).join(', ')}`, 'w']);
+    }
+  }
   const special = r.devices.find((d) => SPECIAL.includes(d));
   if (special && !ctx.specialUsed?.has(special)) s += 1.5;
   const last = state.history.filter((h) => h.id === r.id).map((h) => h.date).sort().pop();
@@ -161,20 +199,21 @@ export function score(r, ctx) {
 }
 
 /** Kandidaten für einen Tag (sortiert) */
-export function candidates(plan, dayIndex, { ignoreTime = false } = {}) {
-  const day = plan.days[dayIndex];
+export function candidates(plan, dayIndex, { ignoreTime = false, noStyle = false } = {}) {
   const ctx = contextFor(plan, dayIndex);
   ctx.ignoreTime = ignoreTime;
+  if (noStyle) ctx.style = null;
   return state.recipes.map((r) => ({ r, res: score(r, ctx) })).filter((x) => x.res).sort((a, b) => b.res.score - a.res.score);
 }
 
 function contextFor(plan, idx) {
   const used = new Set(plan.days.filter((d, i) => i !== idx && d.recipeId).map((d) => d.recipeId));
   const prev = plan.days[idx - 1]?.recipeId && state.byId[plan.days[idx - 1].recipeId];
-  const proteinCount = {}, tagCount = {}; const specialUsed = new Set();
+  const proteinCount = {}, tagCount = {}, ingCount = {}; const specialUsed = new Set();
   plan.days.forEach((d, i) => {
     if (i === idx || !d.recipeId) return;
     const r = state.byId[d.recipeId]; if (!r) return;
+    for (const k of keyIngs(r).keys()) ingCount[k] = (ingCount[k] || 0) + 1;
     proteinCount[r.protein] = (proteinCount[r.protein] || 0) + 1;
     r.tags.forEach((t) => { tagCount[t] = (tagCount[t] || 0) + 1; });
     r.devices.forEach((x) => specialUsed.add(x));
@@ -187,7 +226,7 @@ function contextFor(plan, idx) {
     else open++;
   });
   const perMeal = plan.budget ? Math.max(0, (plan.budget - fixedCost) / Math.max(1, open)) : null;
-  return { date: plan.days[idx].date, persons: plan.days[idx].persons, used, prevProtein: prev?.protein, proteinCount, tagCount, specialUsed, perMeal, offers: plan.offers, leftovers: plan.leftovers };
+  return { date: plan.days[idx].date, persons: plan.days[idx].persons, used, prevProtein: prev?.protein, proteinCount, tagCount, specialUsed, perMeal, offers: plan.offers, leftovers: plan.leftovers, ingCount, style: plan.days[idx].style || null };
 }
 
 /** Wählt aus den besten Kandidaten zufällig gewichtet (damit jede Woche anders) */

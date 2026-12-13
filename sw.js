@@ -1,8 +1,8 @@
 // Service Worker: App offline verfügbar machen. Bei jeder Änderung VERSION erhöhen.
-const VERSION = 'rezeptapp-v1.0.0';
+const VERSION = 'rezeptapp-v1.1.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/nav.js', 'js/ui.js', 'js/db.js', 'js/store.js', 'js/recipes.js', 'js/planner.js', 'js/weather.js',
+  'js/app.js', 'js/styles.js', 'js/nav.js', 'js/ui.js', 'js/db.js', 'js/store.js', 'js/recipes.js', 'js/planner.js', 'js/weather.js',
   'js/data/r1.js', 'js/data/r2.js', 'js/data/r3.js', 'js/data/r4.js', 'js/data/r5.js', 'js/data/r6.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
