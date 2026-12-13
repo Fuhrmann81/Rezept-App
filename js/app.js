@@ -7,7 +7,7 @@ import { PROTEINS, DEVICES, SEASONS, COST_LABEL, TAGS, CAT_NAMES, CAT_ORDER, emo
 import { refreshWeather, wxIcon, wxText, geocode } from './weather.js';
 import { STYLES, matchStyle, styleLabel, styleIcon } from './styles.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 const { state } = S;
 const app = document.getElementById('app');
 
@@ -757,18 +757,21 @@ window.addEventListener('hashchange', render);
 S.load().then(render).catch((e) => { app.innerHTML = `<div class="card" style="margin:20px"><p>Die App konnte nicht starten:</p><pre>${esc(e.message)}</pre></div>`; });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then((reg) => {
+  const offer = (nw) => {
+    if (!nw || !navigator.serviceWorker.controller || document.querySelector('.update-bar')) return;
+    const b = document.createElement('div'); b.className = 'update-bar';
+    b.innerHTML = '<span>Neue Version verfügbar</span><button class="btn small primary">Aktualisieren</button>';
+    b.querySelector('button').onclick = () => { nw.postMessage('skip'); };
+    document.body.appendChild(b);
+  };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    offer(reg.waiting); // Update schon geladen, aber noch nicht aktiviert (z. B. Knopf beim letzten Mal nicht getippt)
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
-      nw?.addEventListener('statechange', () => {
-        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-          const b = document.createElement('div'); b.className = 'update-bar';
-          b.innerHTML = '<span>Neue Version verfügbar</span><button class="btn small primary">Aktualisieren</button>';
-          b.querySelector('button').onclick = () => { nw.postMessage('skip'); };
-          document.body.appendChild(b);
-        }
-      });
+      nw?.addEventListener('statechange', () => { if (nw.state === 'installed') offer(nw); });
     });
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
