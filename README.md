@@ -4,6 +4,15 @@ Wochenplan fürs Mittagessen mit über 300 Rezepten, Einkaufsliste und Kochanwei
 Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – genau wie die Lern-App.
 **Alle Daten (Favoriten, Bewertungen, Pläne) bleiben auf dem jeweiligen Gerät.**
 
+## Neu in Version 2.2
+
+- **Mehrere Märkte pro Woche:** Im Wochenplan unter „🏪 Einkaufen bei“ die Märkte dieser Woche antippen (z. B. Aldi Süd + Hit). Nur deren Angebote fließen in die Vorschläge ein, der Einkaufszettel wird nach diesen Märkten sortiert. Die Auswahl wird für die nächste Woche übernommen.
+- **Alle Märkte:** Aldi Süd, Aldi Nord, Lidl, Penny, Netto, Norma, Rewe, Edeka, Kaufland, **Hit**, Globus, Marktkauf, tegut, Famila, Wasgau oder ein eigener Markt.
+- **Tage tauschen:** Bei einem Tag auf **⇅** tippen und dann den Tag antippen, mit dem getauscht werden soll (z. B. Di ⇄ Do). Am Computer geht es auch per Ziehen. Wer mitisst, bleibt beim Tag; die App warnt, wenn das Rezept danach nicht mehr passt.
+- **Low Carb:** Neue Richtung 🥑 „Low Carb“ und Filter in den Rezepten, dazu **52 neue Low-Carb-Rezepte** (ohne Nudeln, Reis, Kartoffeln und Brot, meist mit vegetarischer Ersatz-Portion).
+- **Gemeinsame Codebasis:** „Rezept-App“ und „Rezept-App Familie“ sind jetzt funktional identisch. Unterschiedlich ist nur `js/config.js` (Name, Speicher, Voreinstellung). Mit `tools/sync.sh ../anderes-repo` wird der gemeinsame Code übertragen.
+- **Voreingestellt für uns:** Christian, Kathi, Ida, Moritz, Mittagessen, Mörlen, Aldi Süd/Lidl/Penny/Hit und alle Geräte sind schon eingetragen – keine Einrichtung nötig. Neu dazu: der Vorrat „Was ist noch da?“ (ersetzt die Reste-Liste; vorhandene Reste wurden übernommen), Allergien, Portionsgrößen u. v. m. aus der Familien-Version.
+
 ## Funktionen
 
 | Bereich | Was drin ist |
@@ -15,10 +24,10 @@ Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – 
 | **Wetter** | 16-Tage-Vorhersage (Open-Meteo): Grillgerichte bei Grillwetter, Leichtes bei Hitze, Deftiges bei Kälte |
 | **Saison** | Spargel im Frühling, Kürbis im Herbst, Grünkohl im Winter … |
 | **Budget** | Pro Woche einstellbar, die App schätzt die Kosten und plant günstiger, wenn es knapp wird |
-| **Angebote & Reste** | Angebote aus den Prospekten (Aldi Süd, Lidl, Penny) und Reste antippen → passende Rezepte werden bevorzugt |
+| **Angebote & Reste** | Angebote aus den Prospekten der Märkte dieser Woche und den Vorrat antippen → passende Rezepte werden bevorzugt |
 | **Geräte** | Grill, Plancha, Grill-Wok, Pizzaplatte, Drehspieß, Dutch Oven, Optigrill, Airfryer, Waffeleisen, Brotbackmaschine, Thermomix – einmal pro Woche gibt es etwas Besonderes |
 | **Rezept** | Zutaten passend zur Personenzahl, Schritt-für-Schritt-Anleitung, Kochmodus (Bildschirm bleibt an), teilen |
-| **Einkaufsliste** | Nach Markt (Aldi Süd, Lidl, Penny) und darin nach Abteilung sortiert, oder nur nach Abteilung. Angebote landen beim Markt, bei dem sie eingetragen wurden, der Rest beim Standardmarkt. Mit ⇄ umsortieren, die App merkt sich das (z. B. „Hackfleisch immer Lidl“). Zusammengefasst, abhaken, eigene Einträge, per WhatsApp/Nachricht teilen |
+| **Einkaufsliste** | Nach den Märkten dieser Woche und darin nach Abteilung sortiert, oder nur nach Abteilung. Angebote landen beim Markt, bei dem sie eingetragen wurden, der Rest beim Standardmarkt. Mit ⇄ umsortieren, die App merkt sich das (z. B. „Hackfleisch immer Lidl“). Zusammengefasst, abhaken, eigene Einträge, per WhatsApp/Nachricht teilen |
 | **Favoriten** | ❤️ Favoriten, ⭐ Bewertung pro Person, 👎 „nicht so gut geschmeckt“ (wird nicht mehr vorgeschlagen), zuletzt gekocht |
 | **Eigene Rezepte** | Eigene Lieblingsrezepte im einfachen Textformat ergänzen |
 | **Daten** | Backup exportieren/wiederherstellen (z. B. für ein zweites Gerät) |

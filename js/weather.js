@@ -7,9 +7,10 @@ export function wxText(code) { const f = ICONS.find(([max]) => code <= max); ret
 
 export async function refreshWeather(force = false) {
   const w = state.weather, p = state.settings.place;
+  if (!p) return null;
   const fresh = w && w.lat === p.lat && w.lon === p.lon && Date.now() - w.fetched < 3 * 3600e3;
   if (fresh && !force) return w;
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin&forecast_days=16`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`;
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(res.status);
@@ -25,7 +26,10 @@ export async function refreshWeather(force = false) {
 }
 
 export async function geocode(name) {
-  const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=5&language=de&country=DE`);
+  const plz = /^\d{4,5}$/.test(name);
+  const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=8&language=de&format=json${plz ? '' : '&countryCode=DE'}`);
   const j = await res.json();
-  return (j.results || []).map((r) => ({ name: `${r.name}${r.admin3 ? ' (' + r.admin3 + ')' : r.admin2 ? ' (' + r.admin2 + ')' : ''}`, lat: +r.latitude.toFixed(3), lon: +r.longitude.toFixed(3) }));
+  let list = j.results || [];
+  if (plz) list = list.filter((r) => ['DE', 'AT', 'CH'].includes(r.country_code)).sort((a, b) => (b.country_code === 'DE') - (a.country_code === 'DE'));
+  return list.map((r) => ({ name: `${plz ? name + ' ' : ''}${r.name}${r.admin3 && r.admin3 !== r.name ? ' (' + r.admin3 + ')' : r.admin2 && r.admin2 !== r.name ? ' (' + r.admin2 + ')' : ''}`, lat: +r.latitude.toFixed(3), lon: +r.longitude.toFixed(3) }));
 }

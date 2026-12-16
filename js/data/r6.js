@@ -409,7 +409,7 @@ v 2 Eier | Gekochte Eier statt Pute.
 - Brühe mit Zwiebel, Essig, Senf aufkochen, über die Kartoffeln gießen, Öl unterheben, ziehen lassen.
 - Würstchen erwärmen.
 v 1 vegetarisches Würstchen | Veggie-Würstchen erwärmen.
-! Kathi: Geflügelwiener.
+! Magerer: Geflügelwiener.
 
 # Couscous-Salat mit Halloumi
 @ 25 | m | veg | herd | so | salat,leicht
@@ -472,7 +472,7 @@ v 50 g Ziegenkäse | Ziegenkäse statt Hähnchen.
 - Kartoffeln kochen.
 - Hollandaise erwärmen und mit Schinken servieren.
 v 2 Eier | Statt Schinken Rührei.
-! Moritz: Putenschinken oder Rinderschinken.
+! Ohne Schwein: Putenschinken oder Rinderschinken.
 
 # Spargel-Pfannkuchen
 @ 35 | g | veg | herd | fr |

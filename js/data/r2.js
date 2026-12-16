@@ -80,7 +80,7 @@ v 150 g Champignons; 100 g Kartoffeln | Kleines Pilzgulasch mit Gemüsebrühe se
 - 8 Frikadellen formen und bei mittlerer Hitze je Seite 5 Minuten braten.
 - Kartoffeln kochen und mit Milch zu Püree stampfen. Möhren in Butter dünsten.
 v 1 Ei; 40 g Haferflocken; 30 g Käse | Haferflocken-Käse-Bratlinge formen und braten.
-! Für Kathi und Moritz einfach Rinderhack nehmen.
+! Ohne Schwein: einfach Rinderhack nehmen.
 
 # Rinderhack-Reispfanne mit Paprika
 @ 25 | g | rind | herd | ganz | schnell,kinder
@@ -146,7 +146,7 @@ v 1 Gemüse-Bratling (Kühlregal) | Bratling braten und belegen.
 - Zugedeckt 2 Stunden schmoren, Soße abschmecken.
 - Mit Rotkohl und Kartoffeln servieren.
 v 1 Kohlrabi; 50 g Käse | Kohlrabischeiben blanchieren, mit Käse und Gurke aufrollen und in Gemüsebrühe schmoren.
-! Für Moritz: Rinderschinken oder ohne Schinken.
+! Ohne Schwein: Rinderschinken oder ohne Schinken.
 
 # Rindersteak mit Kräuterbutter und Ofenkartoffeln
 @ 50 | t | rind | ofen,herd | ganz | wochenende
@@ -279,7 +279,7 @@ v 1 Ei; 1 Scheibe Räuchertofu | Sauerkraut vorher abnehmen, mit gebratenem Räu
 - Zwiebel fein würfeln, anschwitzen, Ketchup, Curry und Honig zugeben, kurz köcheln.
 - Würste braten, in Scheiben schneiden, mit Soße und Currypulver bestreuen.
 v 1 vegetarische Bratwurst | Veggie-Wurst separat braten.
-! Für Kathi: Geflügelwurst nehmen.
+! Magerer: Geflügelwurst nehmen.
 
 # Bratwurst mit Rahmwirsing
 @ 35 | g | wurst | herd | he,wi | deftig,fett
@@ -322,7 +322,7 @@ v 1 Scheibe Räuchertofu | Portion vor den Würstchen abnehmen, Räuchertofuwür
 - Mit Salat servieren.
 v 50 g Spinat | Pfannkuchen mit Spinat und Käse füllen.
 
-# Schweinebraten mit Kruste (für Christian)
+# Schweinebraten mit Kruste
 @ 150 | m | schwein | ofen | wi | wochenende,deftig,fett
 + *1,5 kg Schweinebraten mit Schwarte
 + 2 Zwiebeln
@@ -409,7 +409,7 @@ v 100 g Halloumi | Halloumi braten und mit Apfel-Zwiebeln servieren.
 - Béchamel kochen. Kartoffeln, Hack, Auberginen schichten, Béchamel und Parmesan darauf.
 - 40 Minuten bei 180 °C backen.
 v 60 g rote Linsen | Kleine Form mit Linsen-Tomatensoße.
-! Mit Rinderhack auch für Moritz geeignet.
+! Mit Rinderhack auch ohne Schwein möglich.
 
 # Lammkoteletts mit Bohnen und Rosmarinkartoffeln
 @ 40 | t | lamm | herd,ofen | fr | wochenende
