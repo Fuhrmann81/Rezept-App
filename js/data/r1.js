@@ -143,7 +143,7 @@ v 100 g Champignons | Pilze in Scheiben braten und statt Hähnchen untermischen 
 - Gemüse in grobe Stücke schneiden, mit Öl, Salz und Rosmarin mischen.
 - Alles auf ein Blech geben und 45 Minuten backen, bis die Haut knusprig ist.
 v 100 g Halloumi | Halloumi die letzten 15 Minuten auf das Gemüse legen.
-! Kathi: Haut einfach abziehen.
+! Magerer: Haut einfach abziehen.
 
 # Putenburger mit Ofenpommes
 @ 35 | m | pute | ofen,herd | so | kinder
@@ -501,7 +501,7 @@ v 1/2 Dose schwarze Bohnen | Soße vor dem Hähnchen abnehmen, mit extra Bohnen.
 - Schenkel salzen, mit Glasur bestreichen, mit Süßkartoffelspalten aufs Blech legen.
 - 40 Minuten bei 200 °C backen, zwischendurch nochmal bestreichen.
 v 100 g Halloumi | Halloumi mit Glasur die letzten 10 Minuten mitbacken.
-! Für Kathi: Haut abziehen oder Hähnchenbrust nehmen.
+! Magerer: Haut abziehen oder Hähnchenbrust nehmen.
 
 # Putenbrust-Medaillons mit Pilzrahm und Kroketten
 @ 35 | m | pute | herd,ofen | he |

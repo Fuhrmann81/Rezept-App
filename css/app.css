@@ -41,7 +41,7 @@ body:not(.has-tabs) main { padding-bottom: calc(32px + var(--safe-b)); }
 /* Tabbar */
 .tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-around; padding: 6px 4px calc(6px + var(--safe-b));
   background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); border-top: 0.5px solid var(--line); }
-.tabbar a { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); padding: 2px 12px; gap: 1px; }
+.tabbar a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; font-size: 10.5px; color: var(--muted); padding: 2px 0; gap: 1px; white-space: nowrap; }
 .tabbar a span { font-size: 22px; filter: grayscale(1); opacity: .7; }
 .tabbar a.on { color: var(--accent); }
 .tabbar a.on span { filter: none; opacity: 1; }
@@ -201,12 +201,29 @@ a.chip { color: var(--accent); }
 .wxbar b { display: block; font-size: 18px; }
 .day.past { opacity: .6; }
 
+/* Einrichtung & Vorrat */
+.steps-bar { display: flex; gap: 4px; margin: 4px 0 14px; }
+.steps-bar span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.steps-bar span.on { background: var(--accent); }
+.icon-btn.dim { filter: grayscale(1); opacity: .35; }
+details summary { cursor: pointer; }
+.seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* Richtung pro Tag & Einkauf nach Markt */
 .chip.small { padding: 4px 10px; font-size: 13px; }
 .chip:disabled { cursor: default; }
-.seg button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-btn { margin-left: auto; flex-shrink: 0; border: 1px solid var(--line); background: var(--soft); color: var(--muted); border-radius: 14px; padding: 4px 9px; font: inherit; font-size: 12px; cursor: pointer; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shop-sub { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 10px 16px 2px; }
 .shop-cat.store { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .shop-cat.store small { color: var(--muted); font-weight: 400; }
 .shop-cat.store a { font-size: 13px; font-weight: 400; margin-left: 6px; }
+
+/* Tage tauschen */
+.day-head .swap-btn { margin-left: auto; }
+.day-head .wx + .swap-btn { margin-left: 0; }
+.day.swap-target { outline: 2px dashed var(--accent); cursor: pointer; }
+.day.swap-src { outline: 2px solid var(--accent); opacity: .7; }
+.day.drop { outline: 2px dashed var(--accent); }
+.day.dragging { opacity: .4; }
+.day[draggable="true"] .day-head { cursor: grab; }
+.swap-banner { position: sticky; top: calc(env(safe-area-inset-top) + 56px); z-index: 5; }

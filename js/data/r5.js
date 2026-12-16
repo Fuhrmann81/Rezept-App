@@ -111,7 +111,7 @@ v 100 g Halloumi; 1 Maiskolben | Gegen Ende Halloumi und Mais grillen.
 - Scheiben eng auf den Drehspieß stecken, bei 180 °C indirekt 2 Stunden drehen.
 - Außen immer wieder knusprige Schicht abschneiden und im Fladenbrot servieren.
 v 100 g Halloumi | Halloumi-Gyros auf der Plancha braten.
-! Für Kathi/Moritz: Putenoberkeule statt Nacken nehmen.
+! Magerer oder ohne Schwein: Putenoberkeule statt Nacken nehmen.
 
 # Grill-Wok Gemüse mit Hähnchen
 @ 30 | m | huhn | wok,grill | so | leicht
@@ -153,7 +153,7 @@ v 150 g Champignons | Knoblauchpilze auf der Plancha.
 - Kartoffelsalat mit Gurke, Zwiebel, Joghurt und Mayo anmachen.
 - Würste bei mittlerer Hitze 12–15 Minuten rundum grillen.
 v 1 Grillkäse | Grillkäse 3 Minuten je Seite grillen.
-! Für Kathi: Geflügelbratwurst.
+! Magerer: Geflügelbratwurst.
 
 # Lachs auf der Zedernholzplanke
 @ 45 | t | fisch | grill | so | wochenende,leicht
@@ -217,7 +217,7 @@ v 1 Aubergine; 50 g Feta | Auberginenscheiben grillen, mit Feta belegen.
 - In Alufolie mit etwas Apfelsaft 45 Minuten weitergaren.
 - Auspacken, mit BBQ-Sauce glasieren, 15 Minuten fertig grillen.
 v 1 Portobello-Pilz; 1 Maiskolben | Pilz mit BBQ-Sauce grillen.
-! Für Moritz und Kathi: Hähnchenschenkel mit dem gleichen Rub.
+! Ohne Schwein: Hähnchenschenkel mit dem gleichen Rub.
 
 # Ćevapčići und Ajvar vom Grill
 @ 35 | m | rind | grill | so |

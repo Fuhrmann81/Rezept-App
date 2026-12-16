@@ -1,5 +1,6 @@
 // Kleine IndexedDB-Hülle (Schlüssel → Wert). Alle Daten bleiben auf dem Gerät.
-const DB_NAME = 'rezeptapp';
+import { CONFIG } from './config.js';
+const DB_NAME = CONFIG.db; // eigener Name je App: beide laufen auf derselben Domain
 let dbp = null;
 
 function open() {

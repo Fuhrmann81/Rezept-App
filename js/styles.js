@@ -3,6 +3,14 @@
 
 const lc = (s) => String(s || '').toLowerCase();
 
+// Low Carb: keine Nudeln, Reis, Kartoffeln, Brot, Mehl, Zucker o. Ä. als nennenswerte Zutat
+const CARB = /nudel|spaghetti|penne|fusilli|farfalle|tagliatelle|lasagne|makkaroni|rigatoni|orzo|cannelloni|(^|[\s-])reis\b|reis$|basmati|risotto|couscous|bulgur|kartoffel|drilling|pommes|krokette|gnocchi|spätzle|knödel|klöße|brot|brötchen|baguette|wrap|tortilla|taco|toast|pita|\bbuns?\b|ciabatta|naan|mehl|teig|haferflocken|quinoa|polenta|grieß|maultasche|tortellini|schupfnudel|linsen|kichererbsen|zucker|honig|\bmais|süßkartoffel|reisnudel|glasnudel|mie-nudel|udon|ramen|paniermehl|semmelbrösel|panko|kidney|weiße bohnen|bohnen \(dose\)|baked beans|ananas|mango|banane/;
+const SMALL = ['EL', 'TL', 'Prise', 'Prisen', 'Msp.'];
+export function isLowCarb(r) {
+  if (r.tags.includes('lowcarb')) return true;
+  return !r.ing.some((x) => !SMALL.includes(x.unit) && CARB.test(lc(x.name)) && !/grüne bohnen|blumenkohlreis|low.?carb/.test(lc(x.name)));
+}
+
 /** key → {label, icon, test(r, title, ings)} */
 export const STYLES = {
   asiatisch: {
@@ -40,8 +48,9 @@ export const STYLES = {
   schnell: { label: 'Ganz schnell (≤ 20 Min)', icon: '⚡', test: (r) => r.time <= 20 },
   leicht: { label: 'Leicht', icon: '🌿', test: (r) => r.tags.includes('leicht') || r.tags.includes('salat') },
   deftig: { label: 'Deftig', icon: '🍖', test: (r) => r.tags.includes('deftig') },
+  lowcarb: { label: 'Low Carb', icon: '🥑', test: (r) => isLowCarb(r) },
   kinder: { label: 'Mögen alle (Kinder)', icon: '🧒', test: (r) => r.tags.includes('kinder') },
-  reste: { label: 'Resteessen (eingetragene Reste)', icon: '🥡', test: () => true },
+  reste: { label: 'Resteessen (Vorrat)', icon: '🧺', test: () => true, pantry: true },
 };
 
 const cache = new WeakMap();
