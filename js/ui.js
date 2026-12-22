@@ -107,3 +107,13 @@ export function pickFile(accept = '*/*', capture = false) {
   });
 }
 
+/** Mehrere Dateien wählen; Abbrechen liefert eine leere Liste */
+export function pickFiles(accept = '*/*') {
+  return new Promise((resolve) => {
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = accept; i.multiple = true; i.style.display = 'none';
+    const done = () => { resolve([...i.files]); i.remove(); };
+    i.onchange = done; i.addEventListener('cancel', done);
+    document.body.appendChild(i); i.click();
+  });
+}

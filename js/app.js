@@ -1,5 +1,5 @@
 // Rezept-App – Hauptdatei: Shell, Wochenplan, Rezepte, Einkauf, Favoriten, Einstellungen
-import { $, $$, esc, attr, modal, toast, confirmDlg, promptDlg, todayKey, addDays, fmtDate, pickFile, shareFile, debounce, uid } from './ui.js';
+import { $, $$, esc, attr, modal, toast, confirmDlg, promptDlg, todayKey, addDays, fmtDate, pickFile, pickFiles, shareFile, debounce, uid } from './ui.js';
 import * as S from './store.js';
 import { route, go, match, current, query, setRenderer, refresh } from './nav.js';
 import * as P from './planner.js';
@@ -7,9 +7,10 @@ import { PROTEINS, DEVICES, DEVICE_GROUPS, SEASONS, COST_LABEL, TAGS, CAT_NAMES,
 import { refreshWeather, wxIcon, wxText, geocode } from './weather.js';
 import { STYLES, matchStyle, styleLabel, styleIcon } from './styles.js';
 import { DIETS, ALLERGENS, DISLIKE_PICKS, PORTIONS, applyDiet, dietLabel } from './diet.js';
+import * as I from './import.js';
 import { CONFIG } from './config.js';
 
-export const VERSION = '2.2.0';
+export const VERSION = '2.3.0';
 const { state } = S;
 const app = document.getElementById('app');
 
@@ -364,6 +365,7 @@ route('/recipe/:id', ({ id }) => {
       ${r.tags.filter((t) => TAGS[t] && !['schnell', 'grill'].includes(t)).map((t) => `<span class="tag">${esc(TAGS[t])}</span>`).join('')}
       ${bad ? '<span class="tag w">👎 nicht so gut</span>' : ''}${last ? `<span class="tag">zuletzt ${fmtDate(last)}</span>` : ''}
     </div>
+    ${photosHtml(r.photos)}
     <section class="card">
       <div class="row between"><h3>Zutaten für ${people} ${people === 1 ? 'Person' : 'Personen'}${n !== people ? ` <small class="hint">(${String(n).replace('.', ',')} Portionen)</small>` : ''}</h3></div>
       <div class="day-people" style="padding:8px 0">${state.persons.map((p) => personChip(p, personIds.includes(p.id))).join('')}</div>
@@ -376,6 +378,7 @@ route('/recipe/:id', ({ id }) => {
       <h3>Zubereitung</h3>
       <ol class="steps" style="margin-top:10px">${r.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       ${r.tips.map((t) => `<p class="hint">💡 ${esc(t)}</p>`).join('')}
+      ${I.safeUrl(r.url) ? `<p class="hint">🔗 <a href="${attr(r.url)}" target="_blank" rel="noopener noreferrer">Original bei ${esc(I.hostOf(r.url))} öffnen</a></p>` : ''}
       ${r.variant && !fit.alt.length ? `<p class="hint">🌱 Vegetarische Variante: ${esc(r.variant.ing.map((i) => i.name).join(', '))}${r.variant.note ? ' – ' + esc(r.variant.note) : ''}</p>` : ''}
       <button class="btn block" id="wake">📱 Kochmodus (Bildschirm bleibt an)</button>
     </section>
@@ -389,6 +392,7 @@ route('/recipe/:id', ({ id }) => {
       ${day ? `<button class="btn block" id="cooked" style="margin-top:10px">${day.cooked ? '✅ Gekocht' : '✅ Heute gekocht'}</button>` : ''}
     </section>`,
     mount(root) {
+      bindPhotos(root);
       $$('.day-people .pp', root).forEach((b) => b.addEventListener('click', () => {
         const pid = b.dataset.pid;
         const ids = personIds.includes(pid) ? personIds.filter((x) => x !== pid) : [...personIds, pid];
@@ -429,7 +433,7 @@ function recipeText(r, list, n) {
   return `${r.title} (${n} Personen, ${r.time} Min)\n\nZutaten:\n${list.map((i) => `• ${fmtQty(i.qty, i.unit)} ${i.name}${i.alt ? ' (Ersatz)' : ''}`.replace('•  ', '• ')).join('\n')}\n\nZubereitung:\n${r.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`;
 }
 async function shareRecipe(r, list, n) {
-  const text = recipeText(r, list, n);
+  const text = recipeText(r, list, n) + (I.safeUrl(r.url) ? `\n\nOriginal: ${r.url}` : '');
   if (navigator.share) { try { await navigator.share({ title: r.title, text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   await navigator.clipboard?.writeText(text); toast('Rezept kopiert');
 }
@@ -440,7 +444,7 @@ route('/recipes', () => {
   const pros = Object.entries(PROTEINS);
   return {
     title: 'Rezepte', sub: `${state.recipes.length} Rezepte`,
-    actions: [{ icon: '＋', label: 'Eigenes Rezept', onClick: () => go('/own/new') }],
+    actions: [{ icon: '＋', label: 'Eigenes Rezept (Link, Foto, Formular)', onClick: () => go('/own/new') }],
     html: `
     <input class="input search" id="q" placeholder="🔍 Rezept oder Zutat suchen …" value="${attr(filt.q)}">
     <div class="chips" id="fp"><button class="chip toggle ${!filt.protein ? 'on' : ''}" data-p="">Alle</button>${pros.map(([k, p]) => `<button class="chip toggle ${filt.protein === k ? 'on' : ''}" data-p="${k}">${p.icon} ${p.label}</button>`).join('')}</div>
@@ -799,7 +803,7 @@ route('/settings', () => {
     </div>
     <h2 class="sec">✍️ Eigene Rezepte</h2>
     <div class="card" style="padding:0">${state.own.map((o) => { const r = state.byId[o.id]; return r ? `<a class="list-row" href="#/recipe/${r.id}"><span class="ic">${emoji(r)}</span><span class="grow"><b>${esc(r.title)}</b></span><span class="chev">›</span></a>` : ''; }).join('')}
-      <a class="list-row" href="#/own/new"><span class="ic">＋</span><span class="grow">Eigenes Rezept anlegen</span></a></div>
+      <a class="list-row" href="#/own/new"><span class="ic">＋</span><span class="grow"><b>Eigenes Rezept hinzufügen</b><small>per 🔗 Link, 📷 Foto, Text oder Formular</small></span><span class="chev">›</span></a></div>
     <h2 class="sec">💾 Daten</h2>
     <div class="card" style="padding:0">
       <button class="list-row" id="exp"><span class="ic">📤</span><span class="grow"><b>Backup exportieren</b><small>Einstellungen, Personen, Vorrat, Favoriten, Bewertungen, Pläne, eigene Rezepte</small></span></button>
@@ -988,7 +992,7 @@ async function usePantry(recipeId) {
 // ---------- Eigene Rezepte ----------
 const fmtNum = (q) => String(Math.round(q * 100) / 100).replace('.', ',');
 const ingLine = (i) => `${i.main ? '*' : ''}${i.qty != null ? fmtNum(i.qty) + ' ' : ''}${i.unit ? i.unit + ' ' : ''}${i.name}`;
-function ownFormHtml(r) {
+function ownFormHtml(r, serv = 4) {
   const sel = (id, v, opts) => `<select class="input" id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   return `
   <div class="card form">
@@ -999,18 +1003,18 @@ function ownFormHtml(r) {
     </div>
     <div class="grid2">
       <label class="field"><span>Hauptzutat</span>${sel('o-prot', r?.protein || 'veg', Object.entries(PROTEINS).map(([k, x]) => [k, x.label]))}</label>
-      <label class="field"><span>Rezept ist für … Personen</span><input class="input" id="o-serv" type="number" min="1" value="4"></label>
+      <label class="field"><span>Rezept ist für … Personen</span><input class="input" id="o-serv" type="number" min="1" value="${serv}"></label>
     </div>
-    <div class="field"><span>Geräte</span><div class="chips" id="o-dev">${Object.entries(DEVICES).map(([k, l]) => `<button class="chip toggle ${(r ? r.devices : ['herd']).includes(k) ? 'on' : ''}" data-k="${k}">${esc(l.replace(/ \(.*\)/, ''))}</button>`).join('')}</div></div>
-    <div class="field"><span>Saison (nichts gewählt = ganzjährig)</span><div class="chips" id="o-sea">${Object.entries(SEASONS).map(([k, l]) => `<button class="chip toggle ${r?.seasons.includes(k) ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></div>
-    <div class="field"><span>Passt zu …</span><div class="chips" id="o-tag">${['leicht', 'deftig', 'suppe', 'salat', 'nudeln', 'kinder', 'grill', 'fett'].map((k) => `<button class="chip toggle ${r?.tags.includes(k) ? 'on' : ''}" data-k="${k}">${esc(TAGS[k])}</button>`).join('')}</div></div>
+    <div class="field"><span>Geräte</span><div class="chips" id="o-dev">${Object.entries(DEVICES).map(([k, l]) => `<button class="chip toggle ${(r?.devices || ['herd']).includes(k) ? 'on' : ''}" data-k="${k}">${esc(l.replace(/ \(.*\)/, ''))}</button>`).join('')}</div></div>
+    <div class="field"><span>Saison (nichts gewählt = ganzjährig)</span><div class="chips" id="o-sea">${Object.entries(SEASONS).map(([k, l]) => `<button class="chip toggle ${r?.seasons?.includes(k) ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></div>
+    <div class="field"><span>Passt zu …</span><div class="chips" id="o-tag">${['leicht', 'deftig', 'suppe', 'salat', 'nudeln', 'lowcarb', 'kinder', 'grill', 'fett'].map((k) => `<button class="chip toggle ${r?.tags?.includes(k) ? 'on' : ''}" data-k="${k}">${esc(TAGS[k])}</button>`).join('')}</div></div>
   </div>
   <div class="card form">
-    <label class="field"><span>Zutaten – eine pro Zeile, z. B. „500 g Hähnchenbrust“. Fleisch/Fisch mit * davor.</span><textarea class="input" id="o-ing" rows="8">${esc(r ? r.ing.map(ingLine).join('\n') : '')}</textarea></label>
-    <label class="field"><span>Zubereitung – ein Schritt pro Zeile</span><textarea class="input" id="o-steps" rows="7">${esc(r ? r.steps.join('\n') : '')}</textarea></label>
+    <label class="field"><span>Zutaten – eine pro Zeile, z. B. „500 g Hähnchenbrust“. Fleisch/Fisch mit * davor.</span><textarea class="input" id="o-ing" rows="8">${esc((r?.ingLines || r?.ing?.map(ingLine) || []).join('\n'))}</textarea></label>
+    <label class="field"><span>Zubereitung – ein Schritt pro Zeile</span><textarea class="input" id="o-steps" rows="7">${esc((r?.steps || []).join('\n'))}</textarea></label>
     <label class="field"><span>Vegetarische Ersatz-Portion für 1 Person (optional, Zutaten mit Komma)</span><input class="input" id="o-var" value="${attr(r?.variant ? r.variant.ing.map(ingLine).join(', ') : '')}" placeholder="z. B. 150 g Halloumi"></label>
     <label class="field"><span>Hinweis zur Ersatz-Portion</span><input class="input" id="o-varn" value="${attr(r?.variant?.note || '')}" placeholder="z. B. Statt Hähnchen Halloumi braten."></label>
-    <label class="field"><span>Tipps (optional, einer pro Zeile)</span><textarea class="input" id="o-tips" rows="2">${esc(r ? r.tips.join('\n') : '')}</textarea></label>
+    <label class="field"><span>Tipps (optional, einer pro Zeile)</span><textarea class="input" id="o-tips" rows="2">${esc((r?.tips || []).join('\n'))}</textarea></label>
   </div>`;
 }
 function ownFormText(root) {
@@ -1029,21 +1033,106 @@ function ownFormText(root) {
   t += lines(v('#o-tips')).map((x) => '! ' + x).join('\n');
   return t.trim();
 }
+// Bilder eines Rezepts: klein anzeigen, antippen = groß
+const photosHtml = (list, edit = false) => {
+  const ok = (list || []).map((p, i) => [I.safePhoto(p), i]).filter(([p]) => p);
+  return ok.length ? `<div class="photos">${ok.map(([p, i]) => `<div class="ph"><img src="${p}" alt="Bild zum Rezept" data-ph="${i}">${edit ? `<button data-ph-x="${i}" aria-label="Bild entfernen">✕</button>` : ''}</div>`).join('')}</div>` : '';
+};
+function bindPhotos(root) {
+  $$('[data-ph]', root).forEach((i) => i.addEventListener('click', () => modal({ title: 'Bild', wide: true, body: `<img src="${i.src}" alt="Bild zum Rezept" style="width:100%;border-radius:12px">` })));
+}
+const MAX_PHOTOS = 4;
+
 route('/own/:id', ({ id }) => {
   const own = id === 'new' ? null : state.own.find((o) => o.id === id);
   const r = own ? state.byId[own.id] : null;
   const textMode = query().text === '1';
+  let photos = [...(own?.photos || [])];
   return {
     title: own ? 'Rezept bearbeiten' : 'Eigenes Rezept', back: own ? `/recipe/${id}` : '/recipes',
-    menu: [{ icon: '📝', label: textMode ? 'Formular verwenden' : 'Als Text einfügen/bearbeiten', onClick: () => go(`/own/${id}${textMode ? '' : '?text=1'}`, true) }],
+    menu: [{ icon: '📝', label: textMode ? 'Formular verwenden' : 'Im Textformat der App bearbeiten', onClick: () => go(`/own/${id}${textMode ? '' : '?text=1'}`, true) }],
     html: `
     ${textMode ? `<div class="card"><textarea class="input" id="txt" rows="16" style="font-family:ui-monospace,monospace;font-size:14px" placeholder="# Titel …">${esc(own ? own.text : '')}</textarea></div>
     <div class="card hint"><b>Textformat:</b> <code>#</code> Titel · <code>@</code> Minuten | Kosten g/m/t | Hauptzutat | Geräte | Saison | Tags · <code>+</code> Zutat für 4 Personen (<code>*</code> = Fleisch/Fisch) · <code>-</code> Schritt · <code>v</code> Ersatz für 1 Person · <code>!</code> Tipp. Mehrere Rezepte hintereinander gehen auch.</div>`
-    : ownFormHtml(r)}
+    : `${own ? '' : `<div class="card form">
+      <h3>Rezept übernehmen</h3>
+      <p class="hint" style="margin:4px 0 12px">Die App füllt das Formular aus, du prüfst und speicherst.</p>
+      <label class="field"><span>🔗 Link zu einem Rezept</span><input class="input" id="im-url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://www.chefkoch.de/rezepte/…"></label>
+      <button class="btn primary block" id="im-go">🔗 Rezept vom Link holen</button>
+      <div class="grid2"><button class="btn" id="im-photo">📷 Foto</button><button class="btn" id="im-text">📋 Text</button></div>
+      <p class="hint" id="im-msg" role="status" style="margin:12px 0 0">Foto: Rezept aus Kochbuch oder Zeitschrift abfotografieren, der Text wird auf deinem Gerät ausgelesen. Oder einfach ein Bild vom Essen.<br>Link: Die Adresse geht zum Auslesen an den Dienst Jina Reader.</p>
+    </div>`}
+    <div id="own-form">${ownFormHtml(r)}</div>
+    <div class="card form">
+      <div class="field"><span>Bilder (bleiben auf deinem Gerät)</span><div id="o-photos"></div><button class="btn small" id="o-addph">📷 Bild hinzufügen</button></div>
+      <label class="field"><span>Link zum Original (optional)</span><input class="input" id="o-url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" value="${attr(own?.url || '')}" placeholder="https://…"></label>
+    </div>`}
     <button class="btn primary big block" id="save">Speichern</button>
     ${own ? '<button class="btn block danger" id="del" style="margin-top:10px">Löschen</button>' : ''}`,
     mount(root) {
-      $$('#o-dev .chip, #o-sea .chip, #o-tag .chip', root).forEach((b) => b.addEventListener('click', () => b.classList.toggle('on')));
+      const bindChips = () => $$('#o-dev .chip, #o-sea .chip, #o-tag .chip', root).forEach((b) => b.addEventListener('click', () => b.classList.toggle('on')));
+      const drawPhotos = () => {
+        const box = $('#o-photos', root); if (!box) return;
+        box.innerHTML = photosHtml(photos, true); bindPhotos(box);
+        $$('[data-ph-x]', box).forEach((b) => b.addEventListener('click', () => { photos.splice(+b.dataset.phX, 1); drawPhotos(); }));
+        $('#o-addph', root).hidden = photos.length >= MAX_PHOTOS;
+      };
+      const addPhotos = async (files) => { for (const f of files.slice(0, MAX_PHOTOS - photos.length)) photos.push(await I.photoData(f)); drawPhotos(); };
+      bindChips(); drawPhotos();
+
+      // ----- Übernehmen aus Link, Foto oder Text -----
+      const msg = (t, warn = false) => { const m = $('#im-msg', root); if (m) { m.className = warn ? 'banner warn' : 'hint'; m.textContent = t; } };
+      const imBtns = ['#im-go', '#im-photo', '#im-text', '#save'].map((s) => $(s, root)).filter(Boolean);
+      const busy = (on) => imBtns.forEach((b) => { b.disabled = on; });
+      const touched = () => ['#o-title', '#o-ing', '#o-steps'].some((s) => $(s, root).value.trim());
+      const mayReplace = async () => !touched() || confirmDlg('Die Eingaben im Formular werden ersetzt.', 'Ersetzen');
+      const fill = (d) => {
+        $('#own-form', root).innerHTML = ownFormHtml(d, d.serv); bindChips();
+        const check = [!d.title && 'Name', !d.ingLines.length && 'Zutaten', !d.steps.length && 'Zubereitung', !d.timeKnown && 'Zeit', !d.servKnown && 'Personenzahl'].filter(Boolean);
+        msg(`✅ Übernommen. Bitte kurz prüfen, vor allem die Hauptzutat${check.length ? `. Nicht gefunden: ${check.join(', ')}` : ''}.`, check.length > 0);
+        $('#own-form', root).scrollIntoView({ behavior: 'smooth' });
+      };
+      $('#im-go', root)?.addEventListener('click', async () => {
+        const url = I.findUrl($('#im-url', root).value);
+        if (!url) return msg('Bitte einen Link einfügen, z. B. https://www.chefkoch.de/rezepte/…', true);
+        if (!(await mayReplace())) return;
+        $('#o-url', root).value = url;
+        busy(true); msg('⏳ Rezept wird geholt … das kann bis zu einer halben Minute dauern.');
+        try { const d = await I.fromUrl(url); if (root.isConnected) fill(d); }
+        catch (e) { msg(`${e.message}. Der Link ist unten eingetragen. Tipp: Rezepttext auf der Seite kopieren und über „📋 Text“ einfügen.`, true); }
+        busy(false);
+      });
+      $('#im-url', root)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#im-go', root).click(); } });
+      $('#im-photo', root)?.addEventListener('click', async () => {
+        const files = (await pickFiles('image/*')).slice(0, MAX_PHOTOS);
+        if (!files.length) return;
+        busy(true); msg('⏳ Bild wird vorbereitet …');
+        try {
+          await addPhotos(files);
+          msg('⏳ Text wird gelesen … (beim ersten Mal werden ca. 5 MB geladen)');
+          const text = await I.readPhotos(files, (p) => msg(`⏳ Text wird gelesen … ${Math.round(p * 100)} %`));
+          const d = I.parsePlain(text);
+          if (!root.isConnected) return;
+          if (!d || (d.ingLines.length < 2 && !d.steps.length)) msg('Kein Rezepttext erkannt. Das Bild ist unten beim Rezept gespeichert, den Rest kannst du eintragen.', true);
+          else if (await mayReplace()) fill(d);
+          else msg('Bild hinzugefügt, Eingaben unverändert.');
+        } catch (e) { msg(`${e.message}.${photos.length ? ' Das Bild ist unten beim Rezept.' : ''}`, true); }
+        busy(false);
+      });
+      $('#im-text', root)?.addEventListener('click', () => modal({
+        title: 'Rezepttext einfügen', body: '<textarea class="input" id="im-ta" rows="12" placeholder="Name, Zutaten und Zubereitung hier einfügen …"></textarea>',
+        actions: [{ label: 'Abbrechen' }, { label: 'Übernehmen', primary: true, onClick: async (w) => {
+          const d = I.parsePlain($('#im-ta', w).value);
+          if (!d) { toast('Kein Rezept erkannt'); return false; }
+          if (!(await mayReplace())) return false;
+          fill(d);
+        } }],
+      }));
+      $('#o-addph', root)?.addEventListener('click', async () => {
+        const files = await pickFiles('image/*');
+        try { await addPhotos(files); } catch (e) { toast(e.message); }
+      });
+
       $('#save', root).addEventListener('click', async () => {
         try {
           if (textMode && !own) {
@@ -1052,8 +1141,10 @@ route('/own/:id', ({ id }) => {
             let nid; for (const b of blocks) nid = await S.saveOwn(b.trim());
             toast(blocks.length > 1 ? `${blocks.length} Rezepte gespeichert` : 'Gespeichert'); go(`/recipe/${nid}`); return;
           }
-          const text = textMode ? $('#txt', root).value : ownFormText(root);
-          const nid = await S.saveOwn(text, own?.id); toast('Gespeichert'); go(`/recipe/${nid}`);
+          if (textMode) { await S.saveOwn($('#txt', root).value, own.id); toast('Gespeichert'); go(`/recipe/${own.id}`); return; }
+          const link = $('#o-url', root).value.trim(), url = link ? I.findUrl(link) : '';
+          if (url === null) throw new Error('Der Link zum Original stimmt nicht');
+          const nid = await S.saveOwn(ownFormText(root), own?.id, { url, photos }); toast('Gespeichert'); go(`/recipe/${nid}`);
         } catch (e) { toast(e.message); }
       });
       $('#del', root)?.addEventListener('click', async () => { if (await confirmDlg('Rezept löschen?', 'Löschen', true)) { await S.deleteOwn(id); go('/recipes'); } });
