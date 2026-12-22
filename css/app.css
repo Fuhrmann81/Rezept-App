@@ -227,3 +227,11 @@ details summary { cursor: pointer; }
 .day.dragging { opacity: .4; }
 .day[draggable="true"] .day-head { cursor: grab; }
 .swap-banner { position: sticky; top: calc(env(safe-area-inset-top) + 56px); z-index: 5; }
+
+/* Bilder bei eigenen Rezepten */
+.photos { display: flex; gap: 10px; overflow-x: auto; margin: 0 0 16px; }
+.ph { position: relative; flex: none; }
+.ph img { display: block; height: 150px; max-width: 260px; object-fit: cover; border-radius: var(--radius); cursor: pointer; }
+.ph button { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; cursor: pointer; }
+p.banner { display: block; }
+.btn[hidden] { display: none; }

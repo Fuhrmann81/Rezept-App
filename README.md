@@ -4,6 +4,12 @@ Wochenplan fürs Mittagessen mit über 300 Rezepten, Einkaufsliste und Kochanwei
 Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – genau wie die Lern-App.
 **Alle Daten (Favoriten, Bewertungen, Pläne) bleiben auf dem jeweiligen Gerät.**
 
+## Neu in Version 2.3
+
+- **Rezept per Link:** Unter „Eigenes Rezept“ (＋ bei den Rezepten oder unter ⚙️ Mehr) einen Link einfügen, z. B. von Chefkoch, REWE oder Lecker. Name, Zutaten, Zubereitung, Zeit und Personenzahl werden ins Formular übernommen, du prüfst und speicherst. Der Link zum Original bleibt beim Rezept.
+- **Rezept per Foto:** Ein Rezept aus Kochbuch oder Zeitschrift abfotografieren, der Text wird ausgelesen und eingetragen, auch wenn Zutaten und Zubereitung nebeneinander stehen. Bis zu 4 Bilder bleiben beim Rezept, z. B. auch ein Foto vom fertigen Essen.
+- **Rezept als Text:** Kopierten Rezepttext einfügen, die App sortiert Zutaten und Schritte.
+
 ## Neu in Version 2.2
 
 - **Mehrere Märkte pro Woche:** Im Wochenplan unter „🏪 Einkaufen bei“ die Märkte dieser Woche antippen (z. B. Aldi Süd + Hit). Nur deren Angebote fließen in die Vorschläge ein, der Einkaufszettel wird nach diesen Märkten sortiert. Die Auswahl wird für die nächste Woche übernommen.
@@ -29,7 +35,7 @@ Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – 
 | **Rezept** | Zutaten passend zur Personenzahl, Schritt-für-Schritt-Anleitung, Kochmodus (Bildschirm bleibt an), teilen |
 | **Einkaufsliste** | Nach den Märkten dieser Woche und darin nach Abteilung sortiert, oder nur nach Abteilung. Angebote landen beim Markt, bei dem sie eingetragen wurden, der Rest beim Standardmarkt. Mit ⇄ umsortieren, die App merkt sich das (z. B. „Hackfleisch immer Lidl“). Zusammengefasst, abhaken, eigene Einträge, per WhatsApp/Nachricht teilen |
 | **Favoriten** | ❤️ Favoriten, ⭐ Bewertung pro Person, 👎 „nicht so gut geschmeckt“ (wird nicht mehr vorgeschlagen), zuletzt gekocht |
-| **Eigene Rezepte** | Eigene Lieblingsrezepte im einfachen Textformat ergänzen |
+| **Eigene Rezepte** | Per 🔗 Link, 📷 Foto, kopiertem Text oder Formular anlegen (Rezept für beliebig viele Personen, wird umgerechnet). Mit Bildern und Link zum Original |
 | **Daten** | Backup exportieren/wiederherstellen (z. B. für ein zweites Gerät) |
 
 ## Einrichtung (einmalig)
@@ -52,6 +58,8 @@ Jedes Gerät hat seine eigenen Daten. Wer auf mehreren Geräten plant: **Mehr �
 
 ## Grenzen (ehrlich)
 
+- **Rezept per Link** klappt bei den meisten Rezeptseiten, aber nicht bei allen (z. B. hinter Bezahlschranken). Die Adresse geht zum Auslesen an den kostenlosen Dienst [Jina Reader](https://jina.ai/reader), weil ein Browser fremde Seiten nicht direkt lesen darf. Klappt es nicht: Text kopieren und einfügen.
+- **Fotos** werden nur auf dem Gerät ausgelesen (beim ersten Mal werden ca. 5 MB geladen). Gedruckter Text klappt gut, Handschrift meist nicht.
 - **Angebote** werden nicht automatisch geladen: Aldi, Lidl und Penny bieten keine offizielle Schnittstelle. Die App verlinkt die Prospekte, die Angebote tippst du in Sekunden an.
 - **Kosten** sind grobe Schätzungen pro Portion (günstig ≈ 1,80 €, mittel ≈ 3 €, teurer ≈ 4,50 €), keine echten Preise.
 - **Wetter** braucht Internet. Ohne Internet plant die App nach Jahreszeit.

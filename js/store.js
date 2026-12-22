@@ -109,7 +109,7 @@ export function buildIndex() {
   const own = state.own.map((o) => {
     const r = parseText(o.text, 'own')[0];
     if (!r) return null;
-    r.id = o.id; r.ownText = o.text;
+    r.id = o.id; r.ownText = o.text; r.url = o.url || ''; r.photos = o.photos || [];
     return r;
   }).filter(Boolean);
   state.recipes = [...builtInRecipes(), ...own];
@@ -196,11 +196,12 @@ export async function markCooked(recipeId, date = todayKey()) {
 export const lastCooked = (id) => state.history.filter((h) => h.id === id).map((h) => h.date).sort().pop();
 
 // ---------- Eigene Rezepte ----------
-export async function saveOwn(text, id) {
+/** extra: {url, photos} – Link zum Original und Bilder. Fehlt es, bleibt Vorhandenes erhalten. */
+export async function saveOwn(text, id, extra = {}) {
   const r = parseText(text, 'own')[0];
   if (!r) throw new Error('Rezept konnte nicht gelesen werden');
-  if (id) state.own = state.own.map((o) => (o.id === id ? { ...o, text } : o));
-  else { id = 'own-' + slug(r.title) + '-' + uid().slice(-4); state.own.push({ id, text }); }
+  if (id) state.own = state.own.map((o) => (o.id === id ? { ...o, text, ...extra } : o));
+  else { id = 'own-' + slug(r.title) + '-' + uid().slice(-4); state.own.push({ id, text, ...extra }); }
   await save('own'); buildIndex();
   return id;
 }
