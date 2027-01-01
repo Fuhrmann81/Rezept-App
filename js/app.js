@@ -631,10 +631,6 @@ route('/favs', () => {
   const bad = state.dislikes.map((id) => state.byId[id]).filter(Boolean);
   const rated = Object.keys(state.thumbs).map((id) => ({ r: state.byId[id], up: S.thumbsBy(id, 1), down: S.thumbsBy(id, -1) })).filter((x) => x.r && x.up.length + x.down.length)
     .sort((a, b) => (b.up.length - b.down.length) - (a.up.length - a.down.length) || a.r.title.localeCompare(b.r.title, 'de'));
-  const learned = state.persons.map((p) => {
-    const t = [...P.tasteOf(p.id).values()].sort((a, b) => Math.abs(b.lean) - Math.abs(a.lean));
-    return { p, like: t.filter((x) => x.lean > 0).slice(0, 5), less: t.filter((x) => x.lean < 0).slice(0, 5) };
-  }).filter((x) => x.like.length + x.less.length);
   const hist = [...state.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15).filter((h) => state.byId[h.id]);
   return {
     title: 'Favoriten',
@@ -643,8 +639,6 @@ route('/favs', () => {
     <div class="card" style="padding:0">${favs.map((r) => rowR(r)).join('') || '<p class="empty">Noch keine Favoriten. Im Rezept auf 🤍 tippen.</p>'}</div>
     <h2 class="sec">👍👎 Bewertet (${rated.length})</h2>
     <div class="card" style="padding:0">${rated.map(({ r, up, down }) => rowR(r, [up.length ? `👍 ${esc(names(up))}` : '', down.length ? `👎 ${esc(names(down))}` : ''].filter(Boolean).join(' · '))).join('') || '<p class="empty">Noch nichts bewertet. Im Wochenplan oder im Rezept auf 👍 oder 👎 tippen.</p>'}</div>
-    ${learned.length ? `<h2 class="sec">🧠 Das hat die App gelernt</h2>
-    <div class="card">${learned.map(({ p, like, less }) => `<div class="taste"><b>${esc(p.name)}</b>${like.length ? `<small>mag: ${esc(like.map((x) => x.label).join(', '))}</small>` : ''}${less.length ? `<small>mag weniger: ${esc(less.map((x) => x.label).join(', '))}</small>` : ''}</div>`).join('')}<p class="hint">Aus euren Daumen, ab zwei ähnlichen Gerichten. Solche Gerichte kommen etwas öfter oder seltener.</p></div>` : ''}
     <h2 class="sec">🚫 Nie mehr vorschlagen (${bad.length})</h2>
     <div class="card" style="padding:0">${bad.map((r) => rowR(r, 'gesperrt')).join('') || '<p class="empty">Nichts gesperrt 🎉</p>'}</div>
     <h2 class="sec">🕘 Zuletzt gekocht</h2>

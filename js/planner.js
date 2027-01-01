@@ -116,8 +116,7 @@ export function pantryHits(r) {
 
 export function costOf(r, n) { return (COST[r.cost] || 3) * n; }
 
-// ---------- Daumen & Geschmack ----------
-const clamp = (x, m) => Math.max(-m, Math.min(m, x));
+// ---------- Daumen (zählen nur für das eine Rezept) ----------
 /**
  * Daumen derer, die mitessen. 👍 gibt Punkte. 👎 wirkt erst beim Auslosen (siehe choose): Ein Punktabzug
  * würde das Gericht ganz verdrängen, es soll aber nur seltener kommen (gesperrt wird über „Nie mehr vorschlagen“).
@@ -128,58 +127,8 @@ function thumbs(id, persons) {
   return { up, down, pts: Math.min(8, up.length * 4) };
 }
 
-// Merkmale, an denen „ähnliche Gerichte“ erkannt werden: Richtung, Fleisch-/Fischart, Hauptzutaten
-const TASTE_STYLES = ['italienisch', 'asiatisch', 'deutsch', 'mexikanisch', 'orientalisch', 'suppe', 'salat', 'auflauf', 'nudeln', 'kartoffeln', 'reis', 'grill'];
-const featCache = new WeakMap();
-function features(r) {
-  let f = featCache.get(r);
-  if (f) return f;
-  f = new Map(TASTE_STYLES.filter((k) => matchStyle(r, k)).map((k) => ['s:' + k, STYLES[k].label]));
-  if (r.protein !== 'veg') f.set('p:' + r.protein, PROTEINS[r.protein]?.label || r.protein);
-  for (const [k, name] of keyIngs(r)) f.set('i:' + k, name);
-  featCache.set(r, f);
-  return f;
-}
-let taste = { rev: -1, by: {} };
-/** Was mag eine Person? Map Merkmal → {label, lean −1…1, n}. Zählt erst ab zwei bewerteten Gerichten. */
-export function tasteOf(pid) {
-  if (taste.rev !== state.tasteRev) taste = { rev: state.tasteRev, by: {} };
-  if (taste.by[pid]) return taste.by[pid];
-  const sum = new Map();
-  for (const [id, t] of Object.entries(state.thumbs)) {
-    const r = t[pid] && state.byId[id];
-    if (!r) continue;
-    for (const [k, label] of features(r)) {
-      const e = sum.get(k) || { label, sum: 0, n: 0 };
-      e.sum += t[pid]; e.n++; sum.set(k, e);
-    }
-  }
-  const out = new Map();
-  for (const [k, e] of sum) if (e.n >= 2 && e.sum) out.set(k, { label: e.label, lean: e.sum / (e.n + 2), n: e.n });
-  return (taste.by[pid] = out);
-}
-/** Gelernte Vorliebe der Mitesser für ein Gericht: kleiner Auf- oder Abschlag mit Begründung */
-function learned(r, persons) {
-  let pts = 0;
-  const byLabel = new Map();
-  for (const p of persons) {
-    const t = tasteOf(p.id);
-    if (!t.size) continue;
-    let own = 0;
-    for (const [k, label] of features(r)) {
-      const e = t.get(k);
-      if (!e || (k.startsWith('p:') && !p.allowed.includes(r.protein))) continue;
-      own += e.lean * 3;
-      byLabel.set(label, (byLabel.get(label) || 0) + e.lean);
-    }
-    pts += clamp(own, 2);
-  }
-  pts = clamp(pts, 4);
-  const labels = [...byLabel].filter(([, v]) => v * pts > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map(([l]) => l);
-  return { pts, labels };
-}
-/** Daumen + Gelerntes zusammen, z. B. für die Ideen im Vorrat */
-export const likePoints = (r, persons) => { const t = thumbs(r.id, persons); return t.pts - 6 * t.down.length + learned(r, persons).pts; };
+/** Daumen als Punkte, z. B. für die Ideen im Vorrat */
+export const likePoints = (r, persons) => { const t = thumbs(r.id, persons); return t.pts - 6 * t.down.length; };
 
 /** Wetter eines Tages aus dem Speicher */
 export function weatherOn(date) {
@@ -259,9 +208,6 @@ export function score(r, ctx) {
   const names = (l) => l.map((p) => p.name).join(', ');
   if (th.up.length) why.push([`👍 ${names(th.up)}`, 'g', 'thumb']);
   if (th.down.length) why.push([`👎 ${names(th.down)}`, 'w', 'thumb']);
-  const le = learned(r, persons);
-  s += le.pts;
-  if (le.labels.length && Math.abs(le.pts) >= 1) why.push([`${le.pts > 0 ? 'mögt ihr' : 'mögt ihr weniger'}: ${le.labels.join(', ')}`, le.pts > 0 ? 'g' : 'w']);
   if (f.rarelyHit) s -= 4;
   if (f.alt.length) { s -= 1.5 * f.alt.length + (f.alt.length > f.main.length ? 6 : 0); why.push(['mit Ersatz-Portion', '']); }
   // Abwechslung

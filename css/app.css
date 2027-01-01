@@ -199,8 +199,6 @@ a.chip { color: var(--accent); }
 .vote.on { color: var(--text); font-weight: 600; }
 .vote.up.on { background: var(--good-bg); border-color: var(--good); }
 .vote.down.on { background: var(--bad-bg); border-color: var(--bad); }
-.taste { padding: 4px 0 8px; }
-.taste small { display: block; color: var(--muted); font-size: 14px; }
 .rate-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .wxbar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }

@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const state = {
-  settings: null, persons: [], pantry: [], plans: {}, favs: [], dislikes: [], thumbs: {}, tasteRev: 0, history: [], own: [], shopping: {}, weather: null,
+  settings: null, persons: [], pantry: [], plans: {}, favs: [], dislikes: [], thumbs: {}, history: [], own: [], shopping: {}, weather: null,
   recipes: [], byId: {},
 };
 
@@ -124,7 +124,6 @@ export function buildIndex() {
   }).filter(Boolean);
   state.recipes = [...builtInRecipes(), ...own];
   state.byId = Object.fromEntries(state.recipes.map((r) => [r.id, r]));
-  state.tasteRev++;
 }
 
 export const save = (key) => db.put(key, state[key]);
@@ -198,7 +197,6 @@ export async function setThumb(recipeId, personId, v) {
   const t = (state.thumbs[recipeId] ||= {});
   if (v) t[personId] = v; else delete t[personId];
   if (!Object.keys(t).length) delete state.thumbs[recipeId];
-  state.tasteRev++;
   await save('thumbs');
 }
 /** Wer hat 👍 (v = 1) oder 👎 (v = -1) gegeben? → Personen */
