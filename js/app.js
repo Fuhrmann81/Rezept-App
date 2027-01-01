@@ -10,7 +10,7 @@ import { DIETS, ALLERGENS, DISLIKE_PICKS, PORTIONS, applyDiet, dietLabel } from 
 import * as I from './import.js';
 import { CONFIG } from './config.js';
 
-export const VERSION = '2.3.0';
+export const VERSION = '2.4.0';
 const { state } = S;
 const app = document.getElementById('app');
 
@@ -153,7 +153,8 @@ route('/week', async () => {
         }));
         $('[data-swap]', el)?.addEventListener('click', () => { swapFrom = { week: mon, i }; toast('Jetzt den Tag antippen, mit dem getauscht werden soll'); go(`/week?w=${mon}&keep=1`, true); });
         $('[data-lock]', el)?.addEventListener('click', async () => { d.locked = !d.locked; await S.savePlan(mon); go(`/week?w=${mon}&keep=1`, true); });
-        $('[data-new]', el)?.addEventListener('click', async () => { await refreshWeather(); P.suggestDay(plan, i); d.locked = false; await S.savePlan(mon); go(`/week?w=${mon}&keep=1`, true); });
+        $('[data-new]', el)?.addEventListener('click', async () => { await refreshWeather(); await otherMeal(plan, i); go(`/week?w=${mon}&keep=1`, true); });
+        $$('[data-vote]', el).forEach((b) => b.addEventListener('click', () => voteDay(plan, i, +b.dataset.vote)));
         $('[data-style]', el)?.addEventListener('click', () => pickStyle(plan, i));
         $('[data-style-x]', el)?.addEventListener('click', async () => { delete d.style; if (!d.locked) P.suggestDay(plan, i); await S.savePlan(mon); go(`/week?w=${mon}&keep=1`, true); });
         $('[data-more]', el)?.addEventListener('click', () => openMenu([
@@ -183,7 +184,7 @@ function dayCard(plan, d, i, today) {
   else if (!r) mealHtml = `<div class="meal"><span class="emo">🍽️</span><div class="grow"><small>Noch nichts geplant</small></div><div class="acts"><button class="icon-btn" data-new aria-label="Vorschlagen">🎲</button><button class="icon-btn" data-more aria-label="Mehr">⋯</button></div></div>`;
   else {
     const ctx = P.score(r, { date: d.date, persons: d.persons, offers: S.activeOffers(plan), ignoreTime: true });
-    const why = (ctx?.why || []).filter(([t]) => t !== 'mit Ersatz-Portion');
+    const why = (ctx?.why || []).filter(([t, , k]) => t !== 'mit Ersatz-Portion' && k !== 'thumb');
     const f = P.fit(r, P.personsOf(d.persons));
     const altNames = f?.alt.length ? P.personsOf(f.alt).map((p) => p.name).join(', ') : '';
     mealHtml = `<div class="meal">
@@ -197,7 +198,8 @@ function dayCard(plan, d, i, today) {
         <button class="icon-btn" data-lock aria-label="${d.locked ? 'Lösen' : 'Festhalten'}">${d.locked ? '🔒' : '🔓'}</button>
         <button class="icon-btn" data-new aria-label="Anderer Vorschlag">🔄</button>
         <button class="icon-btn" data-more aria-label="Mehr">⋯</button>
-      </div></div>`;
+      </div></div>
+      <div class="votes">${[[1, 'Gefällt'], [-1, 'Gefällt nicht']].map(([v, l]) => { const by = S.thumbsBy(r.id, v); return `<button class="vote ${v > 0 ? 'up' : 'down'} ${by.length ? 'on' : ''}" data-vote="${v}" aria-label="${l}${by.length ? `: ${esc(names(by))}` : ''}">${v > 0 ? '👍' : '👎'} <span>${by.length ? esc(names(by)) : l}</span></button>`; }).join('')}</div>`;
   }
   const swapping = swapFrom?.week === plan.week;
   const canDrag = !swapping && (r || d.skip) && !matchMedia('(pointer: coarse)').matches;
@@ -208,6 +210,42 @@ function dayCard(plan, d, i, today) {
     ${d.skip ? '' : `<div class="day-people">${state.persons.map((p) => personChip(p, d.persons.includes(p.id))).join('')}${d.style ? `<button class="chip small toggle on" data-style-x title="Vorgabe entfernen">${styleIcon(d.style)} ${esc(styleLabel(d.style, state.settings.customStyles))} ✕</button>` : `<button class="chip small" data-style title="Richtung vorgeben">🧭 Richtung</button>`}</div>`}
     ${mealHtml}
   </section>`;
+}
+
+const names = (persons) => persons.map((p) => p.name).join(', ');
+
+/** Anderes Gericht für einen Tag. Gibt es keins, bleibt das bisherige stehen. */
+async function otherMeal(plan, i) {
+  const d = plan.days[i], old = d.recipeId;
+  const c = P.suggestDay(plan, i, { avoid: old });
+  if (c) d.locked = false; else { d.recipeId = old; toast('Gerade passt kein anderes Gericht'); }
+  await S.savePlan(plan.week);
+  return c;
+}
+
+/** Daumen direkt im Wochenplan: wem (nicht) gefällt das Gericht? Bei 👎 gleich ein anderes anbieten. */
+function voteDay(plan, i, v) {
+  const d = plan.days[i], r = state.byId[d.recipeId];
+  const eaters = P.personsOf(d.persons);
+  const has = (p) => state.thumbs[r.id]?.[p.id] === v;
+  const save = async (w) => {
+    const on = $$('#vt .chip.on', w).map((b) => b.dataset.pid);
+    for (const p of eaters) { if (on.includes(p.id)) await S.setThumb(r.id, p.id, v); else if (has(p)) await S.setThumb(r.id, p.id, 0); }
+    return on.length;
+  };
+  const back = () => go(`/week?w=${plan.week}&keep=1`, true);
+  const canSwap = v < 0 && !d.cooked && d.date >= todayKey();
+  modal({
+    title: v > 0 ? '👍 Wem gefällt es?' : '👎 Wem gefällt es nicht?',
+    body: `<p><b>${esc(r.title)}</b></p>
+      <div class="chips" id="vt">${eaters.map((p) => `<button class="chip toggle ${has(p) || eaters.length === 1 ? 'on' : ''}" data-pid="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+      <p class="hint">${v > 0 ? 'Kommt öfter, wenn diese Personen mitessen.' : 'Kommt deutlich seltener, wenn diese Personen mitessen. Ganz sperren geht im Rezept mit „🚫 Nie mehr vorschlagen“.'}</p>`,
+    actions: [
+      { label: canSwap ? 'Nur merken' : 'Speichern', primary: !canSwap, onClick: async (w) => { const n = await save(w); toast(n ? (v > 0 ? '👍 Kommt jetzt öfter' : '👎 Kommt jetzt seltener') : 'Keine Bewertung'); back(); } },
+      ...(canSwap ? [{ label: '🔄 Anderes Gericht', primary: true, onClick: async (w) => { await save(w); const c = await otherMeal(plan, i); if (c) toast(`Neu: ${c.r.title}`, 3000); back(); } }] : []),
+    ],
+    onMount(w) { $$('#vt .chip', w).forEach((b) => b.addEventListener('click', () => b.classList.toggle('on'))); },
+  });
 }
 
 function addOffers(plan) {
@@ -350,7 +388,7 @@ route('/recipe/:id', ({ id }) => {
     title: r.title, back,
     actions: [{ icon: fav ? '❤️' : '🤍', label: 'Favorit', onClick: async () => { toast((await S.toggleFav(id)) ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt'); refresh(); } }],
     menu: [
-      { icon: '👎', label: bad ? 'Doch wieder vorschlagen' : 'Hat nicht so gut geschmeckt', onClick: async () => { toast((await S.toggleDislike(id)) ? 'Wird nicht mehr vorgeschlagen' : 'Wird wieder vorgeschlagen'); refresh(); } },
+      { icon: '🚫', label: bad ? 'Doch wieder vorschlagen' : 'Nie mehr vorschlagen', onClick: async () => { toast((await S.toggleDislike(id)) ? 'Wird nicht mehr vorgeschlagen' : 'Wird wieder vorgeschlagen'); refresh(); } },
       { icon: '📅', label: 'In Wochenplan übernehmen', onClick: () => addToPlan(id) },
       { icon: '📤', label: 'Rezept teilen', onClick: () => shareRecipe(r, list, n) },
       ...(r.source === 'own' ? [{ icon: '✏️', label: 'Bearbeiten', onClick: () => go(`/own/${id}`) }] : []),
@@ -363,7 +401,7 @@ route('/recipe/:id', ({ id }) => {
       ${r.devices.map((d) => `<span class="tag">${esc(DEVICES[d] || d)}</span>`).join('')}
       ${r.seasons.map((s) => `<span class="tag g">${SEASONS[s]}</span>`).join('')}
       ${r.tags.filter((t) => TAGS[t] && !['schnell', 'grill'].includes(t)).map((t) => `<span class="tag">${esc(TAGS[t])}</span>`).join('')}
-      ${bad ? '<span class="tag w">👎 nicht so gut</span>' : ''}${last ? `<span class="tag">zuletzt ${fmtDate(last)}</span>` : ''}
+      ${bad ? '<span class="tag w">🚫 wird nicht vorgeschlagen</span>' : ''}${last ? `<span class="tag">zuletzt ${fmtDate(last)}</span>` : ''}
     </div>
     ${photosHtml(r.photos)}
     <section class="card">
@@ -383,11 +421,12 @@ route('/recipe/:id', ({ id }) => {
       <button class="btn block" id="wake">📱 Kochmodus (Bildschirm bleibt an)</button>
     </section>
     <section class="card" id="rate">
-      <h3>Wie hat es geschmeckt?</h3>
-      ${state.persons.map((p) => `<div class="rate-row"><span>${esc(p.name)}</span><span class="stars" data-pid="${p.id}">${[1, 2, 3, 4, 5].map((s) => `<button data-s="${s}" class="${(state.ratings[id]?.[p.id] || 0) >= s ? 'on' : ''}" aria-label="${s} Sterne">★</button>`).join('')}</span></div>`).join('')}
+      <h3>Wie gefällt es euch?</h3>
+      ${state.persons.map((p) => `<div class="rate-row"><span>${esc(p.name)}</span><span class="thumbs" data-pid="${p.id}">${[1, -1].map((v) => `<button class="vote ${v > 0 ? 'up' : 'down'}" data-v="${v}" aria-label="${esc(p.name)}: ${v > 0 ? 'gefällt' : 'gefällt nicht'}">${v > 0 ? '👍' : '👎'}</button>`).join('')}</span></div>`).join('')}
+      <p class="hint">👍 kommt öfter, 👎 deutlich seltener, wenn die Person mitisst. Noch mal antippen nimmt den Daumen zurück.</p>
       <div class="grid2" style="margin-top:10px">
         <button class="btn ${fav ? 'primary' : ''}" id="fav">${fav ? '❤️ Favorit' : '🤍 Favorit'}</button>
-        <button class="btn ${bad ? 'danger' : ''}" id="bad">👎 Nicht so gut</button>
+        <button class="btn ${bad ? 'danger' : ''}" id="bad">${bad ? '🚫 Gesperrt' : '🚫 Nie mehr'}</button>
       </div>
       ${day ? `<button class="btn block" id="cooked" style="margin-top:10px">${day.cooked ? '✅ Gekocht' : '✅ Heute gekocht'}</button>` : ''}
     </section>`,
@@ -399,7 +438,12 @@ route('/recipe/:id', ({ id }) => {
         const qs = new URLSearchParams({ p: ids.join(',') });
         go(`/recipe/${id}?${qs}`, true);
       }));
-      $$('.stars', root).forEach((st) => $$('button', st).forEach((b) => b.addEventListener('click', async () => { await S.rate(id, st.dataset.pid, +b.dataset.s); renderStars(st, state.ratings[id]?.[st.dataset.pid] || 0); })));
+      $$('.thumbs', root).forEach((el) => {
+        const pid = el.dataset.pid, cur = () => state.thumbs[id]?.[pid] || 0;
+        const draw = () => $$('button', el).forEach((b) => { const on = +b.dataset.v === cur(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        draw();
+        $$('button', el).forEach((b) => b.addEventListener('click', async () => { const v = +b.dataset.v; await S.setThumb(id, pid, cur() === v ? 0 : v); draw(); }));
+      });
       $('#fav', root).addEventListener('click', async () => { await S.toggleFav(id); refresh(); });
       $('#bad', root).addEventListener('click', async () => { toast((await S.toggleDislike(id)) ? 'Wird nicht mehr vorgeschlagen' : 'Wird wieder vorgeschlagen'); refresh(); });
       $('#cooked', root)?.addEventListener('click', async () => { await S.markCooked(id, day.date); day.cooked = true; await S.savePlan(mon); await usePantry(id); refresh(); });
@@ -410,7 +454,6 @@ route('/recipe/:id', ({ id }) => {
     },
   };
 });
-function renderStars(st, v) { $$('button', st).forEach((b) => b.classList.toggle('on', +b.dataset.s <= v)); }
 
 function addToPlan(id) {
   const mon = S.mondayOf(), next = addDays(mon, 7);
@@ -458,7 +501,7 @@ route('/recipes', () => {
           && (!filt.tag || (filt.tag === 'own' ? r.source === 'own' : filt.tag === 'lowcarb' ? matchStyle(r, 'lowcarb') : r.tags.includes(filt.tag)))
           && (!filt.device || r.devices.includes(filt.device))
           && (!q || r.title.toLowerCase().includes(q) || r.ing.some((i) => i.name.toLowerCase().includes(q))));
-        $('#list', root).innerHTML = res.slice(0, 400).map((r) => `<a class="list-row" href="#/recipe/${r.id}"><span class="ic">${emoji(r)}</span><span class="grow"><b>${esc(r.title)}</b><small>⏱ ${r.time} Min · ${COST_LABEL[r.cost]}${r.variant ? ' · 🌱 mit Veggie-Ersatz' : ''}${state.favs.includes(r.id) ? ' · ❤️' : ''}${state.dislikes.includes(r.id) ? ' · 👎' : ''}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">Nichts gefunden.</p>';
+        $('#list', root).innerHTML = res.slice(0, 400).map((r) => `<a class="list-row" href="#/recipe/${r.id}"><span class="ic">${emoji(r)}</span><span class="grow"><b>${esc(r.title)}</b><small>⏱ ${r.time} Min · ${COST_LABEL[r.cost]}${r.variant ? ' · 🌱 mit Veggie-Ersatz' : ''}${state.favs.includes(r.id) ? ' · ❤️' : ''}${[[1, '👍'], [-1, '👎']].map(([v, i]) => { const n = S.thumbsBy(r.id, v).length; return n ? ` · ${i}${n > 1 ? n : ''}` : ''; }).join('')}${state.dislikes.includes(r.id) ? ' · 🚫' : ''}</small></span><span class="chev">›</span></a>`).join('') || '<p class="empty">Nichts gefunden.</p>';
       };
       draw();
       $('#q', root).addEventListener('input', debounce((e) => { filt.q = e.target.value.trim(); draw(); }, 150));
@@ -586,17 +629,24 @@ route('/favs', () => {
   const rowR = (r, extra = '') => `<a class="list-row" href="#/recipe/${r.id}"><span class="ic">${emoji(r)}</span><span class="grow"><b>${esc(r.title)}</b><small>${extra || `⏱ ${r.time} Min · ${COST_LABEL[r.cost]}`}</small></span><span class="chev">›</span></a>`;
   const favs = state.favs.map((id) => state.byId[id]).filter(Boolean);
   const bad = state.dislikes.map((id) => state.byId[id]).filter(Boolean);
-  const rated = Object.keys(state.ratings).map((id) => ({ r: state.byId[id], avg: P.avgRating(id) })).filter((x) => x.r && x.avg != null).sort((a, b) => b.avg - a.avg);
+  const rated = Object.keys(state.thumbs).map((id) => ({ r: state.byId[id], up: S.thumbsBy(id, 1), down: S.thumbsBy(id, -1) })).filter((x) => x.r && x.up.length + x.down.length)
+    .sort((a, b) => (b.up.length - b.down.length) - (a.up.length - a.down.length) || a.r.title.localeCompare(b.r.title, 'de'));
+  const learned = state.persons.map((p) => {
+    const t = [...P.tasteOf(p.id).values()].sort((a, b) => Math.abs(b.lean) - Math.abs(a.lean));
+    return { p, like: t.filter((x) => x.lean > 0).slice(0, 5), less: t.filter((x) => x.lean < 0).slice(0, 5) };
+  }).filter((x) => x.like.length + x.less.length);
   const hist = [...state.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15).filter((h) => state.byId[h.id]);
   return {
     title: 'Favoriten',
     html: `
     <h2 class="sec">❤️ Favoriten (${favs.length})</h2>
     <div class="card" style="padding:0">${favs.map((r) => rowR(r)).join('') || '<p class="empty">Noch keine Favoriten. Im Rezept auf 🤍 tippen.</p>'}</div>
-    <h2 class="sec">⭐ Bewertet</h2>
-    <div class="card" style="padding:0">${rated.map(({ r, avg }) => rowR(r, `${'★'.repeat(Math.round(avg))}${'☆'.repeat(5 - Math.round(avg))} · ${Object.entries(state.ratings[r.id]).map(([pid, s]) => `${state.persons.find((p) => p.id === pid)?.name || '?'} ${s}`).join(', ')}`)).join('') || '<p class="empty">Noch nichts bewertet.</p>'}</div>
-    <h2 class="sec">👎 Nicht so gut geschmeckt (${bad.length})</h2>
-    <div class="card" style="padding:0">${bad.map((r) => rowR(r, 'wird nicht mehr vorgeschlagen')).join('') || '<p class="empty">Bisher hat alles geschmeckt 🎉</p>'}</div>
+    <h2 class="sec">👍👎 Bewertet (${rated.length})</h2>
+    <div class="card" style="padding:0">${rated.map(({ r, up, down }) => rowR(r, [up.length ? `👍 ${esc(names(up))}` : '', down.length ? `👎 ${esc(names(down))}` : ''].filter(Boolean).join(' · '))).join('') || '<p class="empty">Noch nichts bewertet. Im Wochenplan oder im Rezept auf 👍 oder 👎 tippen.</p>'}</div>
+    ${learned.length ? `<h2 class="sec">🧠 Das hat die App gelernt</h2>
+    <div class="card">${learned.map(({ p, like, less }) => `<div class="taste"><b>${esc(p.name)}</b>${like.length ? `<small>mag: ${esc(like.map((x) => x.label).join(', '))}</small>` : ''}${less.length ? `<small>mag weniger: ${esc(less.map((x) => x.label).join(', '))}</small>` : ''}</div>`).join('')}<p class="hint">Aus euren Daumen, ab zwei ähnlichen Gerichten. Solche Gerichte kommen etwas öfter oder seltener.</p></div>` : ''}
+    <h2 class="sec">🚫 Nie mehr vorschlagen (${bad.length})</h2>
+    <div class="card" style="padding:0">${bad.map((r) => rowR(r, 'gesperrt')).join('') || '<p class="empty">Nichts gesperrt 🎉</p>'}</div>
     <h2 class="sec">🕘 Zuletzt gekocht</h2>
     <div class="card" style="padding:0">${hist.map((h) => rowR(state.byId[h.id], `${S.dayName(h.date)}, ${fmtDate(h.date + 'T12:00')}`)).join('') || '<p class="empty">Im Wochenplan über ⋯ → „Als gekocht markieren“.</p>'}</div>`,
   };
@@ -931,7 +981,7 @@ route('/pantry', () => {
   const have = new Set(state.pantry.map((x) => x.name.toLowerCase()));
   const usual = state.persons.filter((p) => p.usual);
   const ideas = state.pantry.length ? state.recipes.filter((r) => !state.dislikes.includes(r.id) && P.devicesOk(r) && P.fit(r, usual))
-    .map((r) => { const hits = P.pantryHits(r); const soon = hits.filter((x) => x.soon).length; const missing = r.ing.filter((i) => !isPantry(i.name) && !P.pantryItemFor(i.name)).length; return { r, hits, sc: soon * 3 + hits.length * 1.5 - missing * 0.4 + (state.favs.includes(r.id) ? 1 : 0), missing }; })
+    .map((r) => { const hits = P.pantryHits(r); const soon = hits.filter((x) => x.soon).length; const missing = r.ing.filter((i) => !isPantry(i.name) && !P.pantryItemFor(i.name)).length; return { r, hits, sc: soon * 3 + hits.length * 1.5 - missing * 0.4 + (state.favs.includes(r.id) ? 1 : 0) + P.likePoints(r, usual) * 0.25, missing }; })
     .filter((x) => x.hits.length).sort((a, b) => b.sc - a.sc).slice(0, 12) : [];
   const row = (x) => `<div class="list-row" data-id="${x.id}"><span class="grow"><b>${esc(x.name)}</b>${x.qty != null ? `<small>${esc(fmtQty(x.qty, x.unit))}</small>` : ''}</span>
     <button class="icon-btn ${x.soon ? '' : 'dim'}" data-soon aria-label="Muss bald weg" title="Muss bald weg">⏰</button><button class="icon-btn" data-del aria-label="Entfernen">✕</button></div>`;

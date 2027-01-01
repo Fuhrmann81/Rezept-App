@@ -191,9 +191,16 @@ a.chip { color: var(--accent); }
 .shop-item.done .txt { text-decoration: line-through; color: var(--muted); }
 .shop-item .txt { flex: 1; }
 .shop-item small { color: var(--muted); display: block; font-size: 12.5px; }
-.stars { display: inline-flex; gap: 2px; }
-.stars button { border: 0; background: none; font-size: 22px; padding: 0 1px; cursor: pointer; color: var(--line); }
-.stars button.on { color: #f59e0b; }
+.thumbs { display: inline-flex; gap: 8px; }
+.votes { display: flex; gap: 8px; padding: 0 14px 12px; }
+.vote { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 18px; min-height: 36px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.votes .vote { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumbs .vote { font-size: 20px; min-width: 52px; min-height: 40px; }
+.vote.on { color: var(--text); font-weight: 600; }
+.vote.up.on { background: var(--good-bg); border-color: var(--good); }
+.vote.down.on { background: var(--bad-bg); border-color: var(--bad); }
+.taste { padding: 4px 0 8px; }
+.taste small { display: block; color: var(--muted); font-size: 14px; }
 .rate-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .wxbar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }

@@ -4,6 +4,14 @@ Wochenplan fürs Mittagessen mit über 300 Rezepten, Einkaufsliste und Kochanwei
 Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – genau wie die Lern-App.
 **Alle Daten (Favoriten, Bewertungen, Pläne) bleiben auf dem jeweiligen Gerät.**
 
+## Neu in Version 2.4
+
+- **Daumen pro Person:** Im Wochenplan oder im Rezept 👍 oder 👎 geben. 👍 kommt öfter, 👎 deutlich seltener, und zwar nur, wenn die Person an dem Tag mitisst. Die Daumen ersetzen die Sterne: 4–5 Sterne wurden zu 👍, 1–2 Sterne zu 👎, 3 Sterne zählen als neutral.
+- **Gleich etwas anderes:** Bei 👎 im Wochenplan schlägt die App auf Wunsch sofort ein anderes Gericht für den Tag vor.
+- **Lernt mit:** Haben mehrere ähnliche Gerichte (z. B. Suppen, Nudeln, Fisch) denselben Daumen, kommen solche Gerichte insgesamt etwas öfter oder seltener. Was die App gelernt hat, steht unter ❤️ Favoriten.
+- **🚫 Nie mehr vorschlagen:** Sperrt ein Rezept ganz (früher 👎 „Nicht so gut“). Bisher gesperrte Rezepte bleiben gesperrt.
+- **Mehr Abwechslung:** Was in den letzten Wochen schon im Plan stand, wird zurückgestellt, auch wenn es nicht als gekocht markiert wurde.
+
 ## Neu in Version 2.3
 
 - **Rezept per Link:** Unter „Eigenes Rezept“ (＋ bei den Rezepten oder unter ⚙️ Mehr) einen Link einfügen, z. B. von Chefkoch, REWE oder Lecker. Name, Zutaten, Zubereitung, Zeit und Personenzahl werden ins Formular übernommen, du prüfst und speicherst. Der Link zum Original bleibt beim Rezept.
@@ -34,7 +42,7 @@ Läuft im Browser und lässt sich auf iPhone/iPad wie eine App installieren – 
 | **Geräte** | Grill, Plancha, Grill-Wok, Pizzaplatte, Drehspieß, Dutch Oven, Optigrill, Airfryer, Waffeleisen, Brotbackmaschine, Thermomix – einmal pro Woche gibt es etwas Besonderes |
 | **Rezept** | Zutaten passend zur Personenzahl, Schritt-für-Schritt-Anleitung, Kochmodus (Bildschirm bleibt an), teilen |
 | **Einkaufsliste** | Nach den Märkten dieser Woche und darin nach Abteilung sortiert, oder nur nach Abteilung. Angebote landen beim Markt, bei dem sie eingetragen wurden, der Rest beim Standardmarkt. Mit ⇄ umsortieren, die App merkt sich das (z. B. „Hackfleisch immer Lidl“). Zusammengefasst, abhaken, eigene Einträge, per WhatsApp/Nachricht teilen |
-| **Favoriten** | ❤️ Favoriten, ⭐ Bewertung pro Person, 👎 „nicht so gut geschmeckt“ (wird nicht mehr vorgeschlagen), zuletzt gekocht |
+| **Favoriten** | ❤️ Favoriten, 👍👎 pro Person, was die App daraus gelernt hat, 🚫 „Nie mehr vorschlagen“, zuletzt gekocht |
 | **Eigene Rezepte** | Per 🔗 Link, 📷 Foto, kopiertem Text oder Formular anlegen (Rezept für beliebig viele Personen, wird umgerechnet). Mit Bildern und Link zum Original |
 | **Daten** | Backup exportieren/wiederherstellen (z. B. für ein zweites Gerät) |
 
