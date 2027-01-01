@@ -1,5 +1,5 @@
 // Wochenplan: Wer darf was essen, Bewertung der Rezepte, Vorschläge, Einkaufsliste
-import { state, isWeekend, getPlan, weekDays, activeOffers } from './store.js';
+import { state, mondayOf, isWeekend, getPlan, weekDays, activeOffers } from './store.js';
 import { COST, SPECIAL, category, isPantry, PROTEINS } from './recipes.js';
 import { ALLERGENS, blockReason, swapsFor, swapName, anySwap } from './diet.js';
 import { matchStyle, STYLES } from './styles.js';
@@ -22,7 +22,7 @@ export function keyIngs(r) {
   keyCache.set(r, k);
   return k;
 }
-import { addDays, todayKey } from './ui.js';
+import { addDays, todayKey, shuffle } from './ui.js';
 
 const lc = (s) => String(s || '').toLowerCase();
 const words = (list) => (list || []).map((x) => lc(x).trim()).filter(Boolean);
@@ -116,11 +116,19 @@ export function pantryHits(r) {
 
 export function costOf(r, n) { return (COST[r.cost] || 3) * n; }
 
-export function avgRating(id, personIds) {
-  const rs = state.ratings[id] || {};
-  const v = Object.entries(rs).filter(([pid]) => !personIds || personIds.includes(pid)).map(([, s]) => s);
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+// ---------- Daumen (zählen nur für das eine Rezept) ----------
+/**
+ * Daumen derer, die mitessen. 👍 gibt Punkte. 👎 wirkt erst beim Auslosen (siehe choose): Ein Punktabzug
+ * würde das Gericht ganz verdrängen, es soll aber nur seltener kommen (gesperrt wird über „Nie mehr vorschlagen“).
+ */
+function thumbs(id, persons) {
+  const t = state.thumbs[id] || {};
+  const up = persons.filter((p) => t[p.id] === 1), down = persons.filter((p) => t[p.id] === -1);
+  return { up, down, pts: Math.min(8, up.length * 4) };
 }
+
+/** Daumen als Punkte, z. B. für die Ideen im Vorrat */
+export const likePoints = (r, persons) => { const t = thumbs(r.id, persons); return t.pts - 6 * t.down.length; };
 
 /** Wetter eines Tages aus dem Speicher */
 export function weatherOn(date) {
@@ -195,8 +203,11 @@ export function score(r, ctx) {
   if (sc) s -= Math.min(4, sc * 0.7);
   // Vorlieben
   if (state.favs.includes(r.id)) { s += 5; why.push(['Favorit', 'g']); }
-  const avg = avgRating(r.id, ctx.persons);
-  if (avg != null) s += (avg - 3) * 2.5;
+  const th = thumbs(r.id, persons);
+  s += th.pts;
+  const names = (l) => l.map((p) => p.name).join(', ');
+  if (th.up.length) why.push([`👍 ${names(th.up)}`, 'g', 'thumb']);
+  if (th.down.length) why.push([`👎 ${names(th.down)}`, 'w', 'thumb']);
   if (f.rarelyHit) s -= 4;
   if (f.alt.length) { s -= 1.5 * f.alt.length + (f.alt.length > f.main.length ? 6 : 0); why.push(['mit Ersatz-Portion', '']); }
   // Abwechslung
@@ -219,24 +230,38 @@ export function score(r, ctx) {
   }
   const special = r.devices.find((d) => SPECIAL.includes(d));
   if (special && !ctx.specialUsed?.has(special)) s += 1.5;
-  const last = state.history.filter((h) => h.id === r.id).map((h) => h.date).sort().pop();
+  // zuletzt gekocht oder in einer früheren Woche eingeplant (nicht jeder tippt auf „gekocht“)
+  const last = lastOn(r.id, ctx.date);
+  let recent = false;
   if (last) {
     const days = (new Date(ctx.date) - new Date(last)) / 864e5;
+    recent = days < 21;
     if (days < 21) s -= 10; else if (days < 42) s -= 4;
   }
   // Budget
   const n = portionsOf(persons);
   const cost = costOf(r, n);
   if (ctx.perMeal) { const over = cost - ctx.perMeal; if (over > 0) s -= over * 2.2; else s += Math.min(2, -over * 0.5); }
-  return { score: s, why, cost, fit: f };
+  return { score: s, why, cost, fit: f, up: th.up.length, down: th.down.length, recent };
+}
+function lastOn(id, date) {
+  const week = mondayOf(date);
+  let last = null;
+  for (const h of state.history) if (h.id === id && (!last || h.date > last)) last = h.date;
+  for (const [w, p] of Object.entries(state.plans)) {
+    if (w >= week || addDays(w, 48) < date) continue;
+    for (const d of p.days) if (d.recipeId === id && !d.skip && (!last || d.date > last)) last = d.date;
+  }
+  return last;
 }
 
+const rank = (x) => x.res.score - 6 * x.res.down; // 👎 weiter unten in der Vorschlagsliste
 /** Kandidaten für einen Tag (sortiert) */
 export function candidates(plan, dayIndex, { ignoreTime = false, noStyle = false } = {}) {
   const ctx = contextFor(plan, dayIndex);
   ctx.ignoreTime = ignoreTime;
   if (noStyle) ctx.style = null;
-  return state.recipes.map((r) => ({ r, res: score(r, ctx) })).filter((x) => x.res).sort((a, b) => b.res.score - a.res.score);
+  return state.recipes.map((r) => ({ r, res: score(r, ctx) })).filter((x) => x.res).sort((a, b) => rank(b) - rank(a));
 }
 
 function contextFor(plan, idx) {
@@ -264,20 +289,28 @@ function contextFor(plan, idx) {
 
 /** Wählt aus den besten Kandidaten zufällig gewichtet (damit jede Woche anders) */
 function choose(list) {
-  const top = list.slice(0, 8);
+  // 👎 nimmt nur an etwa jeder vierten Auslosung teil (bei zweien an jeder sechzehnten)
+  let pool = list.filter((x) => !x.res.down || Math.random() < 0.25 ** x.res.down);
+  if (!pool.length) pool = list;
+  pool = [...pool].sort((a, b) => b.res.score - a.res.score);
+  const top = pool.slice(0, 8);
   if (!top.length) return null;
   const min = top[top.length - 1].res.score;
-  const w = top.map((x) => Math.pow(x.res.score - min + 1, 1.6));
+  // Dazu ein 👍-Gericht, das es knapp nicht unter die besten geschafft hat und länger nicht dran war – sonst käme es nie
+  top.push(...shuffle(pool.slice(8).filter((x) => x.res.up && !x.res.recent && x.res.score >= min - 8)).slice(0, 1));
+  const w = top.map((x) => Math.pow(Math.max(0, x.res.score - min) + 1, 1.6));
   let t = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < top.length; i++) { t -= w[i]; if (t <= 0) return top[i]; }
   return top[0];
 }
 
-export function suggestDay(plan, idx) {
+/** avoid: Rezept, das nicht gleich wieder kommen soll (beim Wunsch nach etwas anderem) */
+export function suggestDay(plan, idx, { avoid = null } = {}) {
   const day = plan.days[idx];
   if (day.skip || !day.persons.length) { day.recipeId = null; return null; }
-  let list = candidates(plan, idx);
-  if (!list.length) list = candidates(plan, idx, { ignoreTime: true });
+  const find = (opt) => candidates(plan, idx, opt).filter((x) => x.r.id !== avoid);
+  let list = find();
+  if (!list.length) list = find({ ignoreTime: true });
   const c = choose(list);
   day.recipeId = c ? c.r.id : null;
   return c;

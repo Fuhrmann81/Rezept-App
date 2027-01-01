@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const state = {
-  settings: null, persons: [], pantry: [], plans: {}, favs: [], dislikes: [], ratings: {}, history: [], own: [], shopping: {}, weather: null,
+  settings: null, persons: [], pantry: [], plans: {}, favs: [], dislikes: [], thumbs: {}, history: [], own: [], shopping: {}, weather: null,
   recipes: [], byId: {},
 };
 
@@ -82,7 +82,8 @@ export async function load() {
   state.pantry = kv.pantry || [];
   state.favs = kv.favs || [];
   state.dislikes = kv.dislikes || [];
-  state.ratings = kv.ratings || {};
+  state.thumbs = kv.thumbs || thumbsFromStars(kv.ratings);
+  if (!kv.thumbs) await db.put('thumbs', state.thumbs);
   state.history = kv.history || [];
   state.own = kv.own || [];
   state.weather = kv.weather || null;
@@ -91,6 +92,15 @@ export async function load() {
   for (const r of rows) if (r.key.startsWith('plan:')) state.plans[r.key.slice(5)] = r.value;
   await migrateLeftovers();
   buildIndex();
+}
+
+/** Bis 2.3 gab es Sterne pro Person: 4–5 Sterne → 👍, 1–2 Sterne → 👎, 3 Sterne = neutral */
+function thumbsFromStars(ratings = {}) {
+  const out = {};
+  for (const [id, rs] of Object.entries(ratings || {})) {
+    for (const [pid, s] of Object.entries(rs || {})) if (s && s !== 3) (out[id] ||= {})[pid] = s > 3 ? 1 : -1;
+  }
+  return out;
 }
 
 /** Alte „Reste“-Liste im Wochenplan (Rezept-App 1.x) wandert in den Vorrat */
@@ -182,12 +192,15 @@ export async function toggleDislike(id) {
   await save('dislikes'); await save('favs');
   return i < 0;
 }
-export async function rate(recipeId, personId, stars) {
-  state.ratings[recipeId] = state.ratings[recipeId] || {};
-  if (state.ratings[recipeId][personId] === stars) delete state.ratings[recipeId][personId];
-  else state.ratings[recipeId][personId] = stars;
-  await save('ratings');
+/** Daumen einer Person setzen: 1 = 👍, -1 = 👎, 0 = keine Bewertung */
+export async function setThumb(recipeId, personId, v) {
+  const t = (state.thumbs[recipeId] ||= {});
+  if (v) t[personId] = v; else delete t[personId];
+  if (!Object.keys(t).length) delete state.thumbs[recipeId];
+  await save('thumbs');
 }
+/** Wer hat 👍 (v = 1) oder 👎 (v = -1) gegeben? → Personen */
+export const thumbsBy = (recipeId, v) => state.persons.filter((p) => state.thumbs[recipeId]?.[p.id] === v);
 export async function markCooked(recipeId, date = todayKey()) {
   if (!state.history.find((h) => h.id === recipeId && h.date === date)) state.history.push({ id: recipeId, date });
   state.history = state.history.slice(-500);
@@ -212,19 +225,19 @@ export async function savePersons() { await save('persons'); }
 
 // ---------- Backup ----------
 export function backupData() {
-  return { app: CONFIG.app, type: 'backup', version: 2, exported: new Date().toISOString(), settings: state.settings, persons: state.persons, pantry: state.pantry, favs: state.favs, dislikes: state.dislikes, ratings: state.ratings, history: state.history, own: state.own, plans: state.plans };
+  return { app: CONFIG.app, type: 'backup', version: 2, exported: new Date().toISOString(), settings: state.settings, persons: state.persons, pantry: state.pantry, favs: state.favs, dislikes: state.dislikes, thumbs: state.thumbs, history: state.history, own: state.own, plans: state.plans };
 }
 export async function restore(data) {
   if (!['rezept-app', 'rezept-app-familie'].includes(data.app) || data.type !== 'backup') throw new Error('Das ist kein Backup der Rezept-App');
   await db.clear();
   // Backup aus der Rezept-App 1.x (ohne Einrichtung und ohne Märkte-Liste)
   if (data.settings && data.settings.setupDone === undefined) data.settings = { ...data.settings, setupDone: true, stores: data.settings.stores || (CONFIG.preset?.settings.stores || STORE_PRESETS.filter(([n]) => ['Aldi Süd', 'Lidl', 'Penny'].includes(n)).map(([name, url]) => ({ name, url }))) };
-  for (const k of ['settings', 'persons', 'pantry', 'favs', 'dislikes', 'ratings', 'history', 'own']) if (data[k]) await db.put(k, data[k]);
+  for (const k of ['settings', 'persons', 'pantry', 'favs', 'dislikes', 'ratings', 'thumbs', 'history', 'own']) if (data[k]) await db.put(k, data[k]);
   for (const [w, p] of Object.entries(data.plans || {})) await db.put('plan:' + w, p);
   await load();
 }
 export async function setBackupDone() { state.lastBackup = Date.now(); await db.put('lastBackup', state.lastBackup); }
-export const needsBackup = () => (state.favs.length || state.own.length || Object.keys(state.ratings).length) && Date.now() - (state.lastBackup || 0) > 14 * 864e5;
+export const needsBackup = () => (state.favs.length || state.own.length || Object.keys(state.thumbs).length) && Date.now() - (state.lastBackup || 0) > 14 * 864e5;
 export async function setWeather(w) { state.weather = w; await db.put('weather', w); }
 
 // ---------- Vorrat („Was ist noch da?“) ----------
